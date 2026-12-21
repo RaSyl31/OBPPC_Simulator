@@ -458,7 +458,7 @@ def brand_logo_html(marque):
 
 # =============================================================================
 # DONNÉES — BI / BG / EAUX / ENERGY
-# Convention : pvf = OLD PVC (PVF 2026) · prop_pvf = pvc = NEW PVC (PVF 2027)
+# Convention : pvf = OLD PVC · prop_pvf = pvc = NEW PVC
 # =============================================================================
 DATA_BI = [
     {'marque': 'Beaufort', 'role': 'Frequency (Cœur de gamme)', 'format': 'Beaufort 33CL VER', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4500, 'pva': 2900, 'pv_ds': 3500, 'pvc': 4500, 'commentaire': 'OLD 4000 → NEW 4500 (01/12/2026)'},
@@ -950,7 +950,7 @@ with st.sidebar:
     st.markdown(
         f"<div style='font-size:0.68rem; color:#9CB4AA; line-height:1.6;'>"
         f"<b style='color:#5EEAD4;'>Références d'index</b><br>"
-        f"• Index <b>PVF</b> : {cfg['ref_label_pvf']}<br>"
+        f"• Index <b>OLD PVC</b> : {cfg['ref_label_pvf']}<br>"
         f"• Index <b>P/L</b> : {cfg['ref_label_pl']}"
         f"</div>",
         unsafe_allow_html=True,
@@ -965,7 +965,7 @@ st.markdown(
         <div class="sop-hero-content">
             <div class="sop-eyebrow">● OBPPC BY PERF_CO ●</div>
             <h1 class="sop-hero-title">SIMULATEUR OBPPC</h1>
-            <p class="sop-hero-sub">Occasion–Brand–Pack–Price–Channel · PVF 2026 = OLD PVC · PVF 2027 = NEW PVC</p>
+            <p class="sop-hero-sub">Occasion–Brand–Pack–Price–Channel · OLD PVC → NEW PVC</p>
         </div>
         {star_logo_img_html("star-hero-logo")}
     </div>
@@ -974,7 +974,7 @@ st.markdown(
 )
 st.caption(
     f"Catégorie active : **{cfg['label']}** · "
-    f"Index PVF → {cfg['ref_label_pvf']} · "
+    f"Index OLD PVC → {cfg['ref_label_pvf']} · "
     f"Index P/L → {cfg['ref_label_pl']}"
 )
 
@@ -996,7 +996,7 @@ st.markdown("### PAP — Prix d'Achat Produit")
 st.markdown(
     '<div class="pap-info">'
     '<b style="color:#5EEAD4;">💡 Logique PAP</b><br>'
-    '• <b>PAP min</b> = <b>PVC</b> (NEW PVC 01/12/2026)<br>'
+    '• <b>PAP min</b> = <b>NEW PVC</b> (01/12/2026)<br>'
     '• <b>PAP max</b> = colonne <code>Prix de vente</code> du fichier '
     '<b>CR PANEL</b> (feuille <code>Saisie</code>), agrégée par SKU.'
     '</div>',
@@ -1067,7 +1067,7 @@ with pap_tab1:
             st.error(f"Erreur de lecture du fichier Excel : {e}")
 
 with pap_tab2:
-    st.caption("Saisissez les PAP max directement. Le PAP min est égal au PVC (NEW PVC).")
+    st.caption("Saisissez les PAP max directement. Le PAP min est égal au NEW PVC.")
     pap_edit_rows = [{
         'marque': row['marque'],
         'format': row['format'],
@@ -1081,8 +1081,8 @@ with pap_tab2:
         column_config={
             'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
             'format': st.column_config.TextColumn("Format", disabled=True, width=220),
-            'pvc': st.column_config.NumberColumn("PVC (NEW)", disabled=True, format="%d", width=100),
-            'pap_min': st.column_config.NumberColumn("PAP min (=PVC)", disabled=True, format="%d", width=120),
+            'pvc': st.column_config.NumberColumn("NEW PVC", disabled=True, format="%d", width=100),
+            'pap_min': st.column_config.NumberColumn("PAP min (=NEW PVC)", disabled=True, format="%d", width=130),
             'pap_max': st.column_config.NumberColumn("PAP max (Ar)", min_value=0, step=50, format="%d", width=130),
         },
         hide_index=True,
@@ -1104,8 +1104,8 @@ with st.expander("✏️ Éditer les prix", expanded=False):
         column_config={
             'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
             'format': st.column_config.TextColumn("Format", disabled=True, width=220),
-            'pvf': st.column_config.NumberColumn("PVF 2026 (OLD PVC)", disabled=True, format="%d", width=120),
-            'prop_pvf': st.column_config.NumberColumn("PVF 2027 (NEW PVC)", min_value=0, step=100, format="%d", width=130),
+            'pvf': st.column_config.NumberColumn("OLD PVC", disabled=True, format="%d", width=110),
+            'prop_pvf': st.column_config.NumberColumn("NEW PVC", min_value=0, step=100, format="%d", width=110),
             'pva': st.column_config.NumberColumn("PVA HT", min_value=0, step=10, format="%d", width=90),
             'pv_ds': st.column_config.NumberColumn("PV DS HT", min_value=0, step=10, format="%d", width=90),
             'pvc': st.column_config.NumberColumn("PVC (NEW)", min_value=0, step=10, format="%d", width=90),
@@ -1172,8 +1172,8 @@ st.markdown("### Vue d'ensemble")
 html = [
     '<table class="obppc"><thead><tr>',
     '<th class="left">Marque</th>', '<th class="left">Rôle</th>', '<th class="left">Format</th>',
-    '<th>Vol (L)</th>', '<th>PVF 2026</th>', '<th>P/L 2026</th>', '<th>Index P/L</th>',
-    '<th>PVF 2027</th>', '<th>Hausse</th>', '<th>PAP min</th>', '<th>PAP max</th>',
+    '<th>Vol (L)</th>', '<th>OLD PVC</th>', '<th>P/L OLD PVC</th>', '<th>Index P/L</th>',
+    '<th>NEW PVC</th>', '<th>Hausse</th>', '<th>PAP min</th>', '<th>PAP max</th>',
     '<th>Marge PDV/PAP max</th>', '</tr></thead><tbody>',
 ]
 for _, row in d.iterrows():
@@ -1271,7 +1271,7 @@ if cfg['has_competitors']:
 
     st.markdown("---")
     st.markdown("##### Comparaison par contenance — tous formats confondus")
-    st.caption("Regroupement par volume (L), trié du PVF le plus bas au plus élevé.")
+    st.caption("Regroupement par volume (L), trié du OLD PVC le plus bas au plus élevé.")
     for vol_ in sorted(d['vol'].unique()):
         sub = d[d['vol'] == vol_]
         if sub.empty:
@@ -1311,7 +1311,7 @@ if cfg['has_competitors']:
             '<table class="obppc"><thead><tr>',
             '<th class="left">Type</th>', '<th class="left">Marque</th>',
             '<th class="left">Format</th>', '<th class="left">Rôle</th>',
-            '<th>PVF 2026</th>', '<th>P/L 2026</th>', '<th>Index P/L</th>',
+            '<th>OLD PVC</th>', '<th>P/L OLD PVC</th>', '<th>Index P/L</th>',
             '<th>PAP min</th>', '<th>PAP max</th>', '<th>Marge PDV/PAP max</th>',
             '</tr></thead><tbody>',
         ]
@@ -1345,9 +1345,9 @@ if cfg['has_competitors']:
 st.markdown("### Détails par SKU")
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "Prix & Index",
-    "Marges 2026",
-    "Marges 2027",
-    "📊 Tarifs 2026/2027",
+    "Marges OLD PVC",
+    "Marges NEW PVC",
+    "📊 Tarifs OLD / NEW PVC",
     "📈 Graphe Volume / Prix",
 ])
 
@@ -1355,11 +1355,11 @@ with tab1:
     html = [
         '<table class="obppc"><thead>',
         '<tr><th class="left" rowspan="2">Marque</th><th class="left" rowspan="2">Format</th>',
-        '<th class="group-2026" colspan="4">2026 — OLD PVC</th>',
-        '<th class="group-2027" colspan="4">2027 — NEW PVC</th>',
+        '<th class="group-2026" colspan="4">OLD PVC</th>',
+        '<th class="group-2027" colspan="4">NEW PVC</th>',
         '<th class="group-comment" rowspan="2">Commentaire</th></tr>',
-        '<tr><th>PVF</th><th>P/L</th><th>Idx PVF</th><th>Idx P/L</th>',
-        '<th>PVF</th><th>P/L</th><th>Idx P/L</th><th>Hausse</th></tr></thead><tbody>',
+        '<tr><th>OLD PVC</th><th>P/L</th><th>Idx PVC</th><th>Idx P/L</th>',
+        '<th>NEW PVC</th><th>P/L</th><th>Idx P/L</th><th>Hausse</th></tr></thead><tbody>',
     ]
     for _, row in d.iterrows():
         statut_cls = 'ok' if row['statut'] == 'OK' else 'ko'
@@ -1411,7 +1411,7 @@ with tab2:
         '<table class="obppc"><thead><tr>',
         '<th class="left">Marque</th><th class="left">Format</th>',
         '<th>PVA</th><th>PV DS</th><th>Marge DS</th><th>Taux DS</th>',
-        '<th>PVC</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th></tr></thead><tbody>',
+        '<th>NEW PVC</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th></tr></thead><tbody>',
     ]
     for _, row in d.iterrows():
         pap_min_txt = fmt(row['pap_min'])
@@ -1433,8 +1433,8 @@ with tab3:
     html = [
         '<table class="obppc"><thead><tr>',
         '<th class="left">Marque</th><th class="left">Format</th>',
-        '<th>PVA 27</th><th>DS 27</th><th>Marge 27</th><th>Taux DS</th>',
-        '<th>PVC 27</th><th>Marge PDV 27</th><th>Taux PDV 27</th></tr></thead><tbody>',
+        '<th>PVA NEW</th><th>DS NEW</th><th>Marge NEW</th><th>Taux DS</th>',
+        '<th>NEW PVC</th><th>Marge PDV NEW</th><th>Taux PDV NEW</th></tr></thead><tbody>',
     ]
     for _, row in d.iterrows():
         html.append(
@@ -1451,8 +1451,8 @@ with tab3:
 
 with tab4:
     st.markdown("##### 📊 Tarifs — Matrice Marque × Format")
-    st.caption("Mise à jour tarifaire STAR : **01/12/2026** (PVF 2026 = OLD PVC · PVF 2027 = NEW PVC)")
-    st.caption("Ancien prix ~~barré~~ en haut · Nouveau prix 2027 en bas · Montants en **Ariary (Ar)**")
+    st.caption("Mise à jour tarifaire STAR : **01/12/2026** (OLD PVC → NEW PVC)")
+    st.caption("~~OLD PVC~~ barré en haut · **NEW PVC** en bas · Montants en **Ariary (Ar)**")
     brands_in_cat = sorted(df['marque'].unique())
 
     def _emb_of(fmt_str):
@@ -1497,8 +1497,8 @@ with tab4:
     st.markdown(
         '<div style="margin-top:14px; font-size:0.72rem; color:#9CB4AA;">'
         '<b style="color:#FFFFFF;">Légende :</b> '
-        '<span style="color:#7C928D; text-decoration:line-through;">OLD PVC (2026)</span> '
-        '→ <span style="color:#34D399; font-weight:700;">NEW PVC (2027)</span> '
+        '<span style="color:#7C928D; text-decoration:line-through;">OLD PVC</span> '
+        '→ <span style="color:#34D399; font-weight:700;">NEW PVC</span> '
         '· Montants en <b>Ariary</b>.</div>',
         unsafe_allow_html=True,
     )
@@ -1604,6 +1604,15 @@ with tab5:
                     key="ca_cumul_dir_select",
                 )
 
+                lbl_c1, lbl_c2, lbl_c3 = st.columns([1.2, 1.2, 1.6])
+                show_vol_labels = lbl_c1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
+                show_ca_labels = lbl_c2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
+                min_step_pct = lbl_c3.slider(
+                    "Seuil d'affichage des étiquettes (% de variation)",
+                    min_value=0.0, max_value=15.0, value=3.0, step=0.5,
+                    key="label_min_step_pct",
+                )
+
                 df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
 
                 if df_plot.empty:
@@ -1636,7 +1645,7 @@ with tab5:
                             y2_label = "Cumul CA (Ar)"
 
                         plt.style.use("dark_background")
-                        fig, ax1 = plt.subplots(figsize=(11, 4.6))
+                        fig, ax1 = plt.subplots(figsize=(12, 5.2))
                         fig.patch.set_facecolor("#0B1718")
                         ax1.set_facecolor("#0B1718")
 
@@ -1665,12 +1674,69 @@ with tab5:
                         ax2.set_ylabel(y2_label, color="#FBBF24", fontsize=10)
                         ax2.tick_params(axis="y", colors="#FBBF24")
                         if ca_cumul_mode == "Valeur CA (Ar)":
-                            ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v/1e6:.1f}M" if abs(v) >= 1e6 else f"{int(v):,}".replace(",", " ")))
+                            ax2.yaxis.set_major_formatter(
+                                mticker.FuncFormatter(
+                                    lambda v, _: f"{v/1e6:.1f}M" if abs(v) >= 1e6 else f"{int(v):,}".replace(",", " ")
+                                )
+                            )
+
+                        # Étiquettes de données filtrées par variation significative
+                        n_pts = len(agg_plot)
+                        if show_vol_labels:
+                            last_v = None
+                            for i, (xv, yv, dv) in enumerate(zip(x_vals, y_vol, agg_plot["Vol_pct"])):
+                                is_edge = i in (0, n_pts - 1)
+                                if is_edge or dv >= min_step_pct or (last_v is None or abs(yv - last_v) >= min_step_pct):
+                                    offset_y = -11 if yv > 94 else 6
+                                    ax1.annotate(
+                                        f"{yv:.0f}%",
+                                        xy=(xv, yv),
+                                        xytext=(0, offset_y),
+                                        textcoords="offset points",
+                                        ha="center", va="bottom" if offset_y > 0 else "top",
+                                        fontsize=7.5, fontweight="bold", color="#5EEAD4",
+                                        bbox=dict(boxstyle="round,pad=0.15", fc="#0B1718", ec="none", alpha=0.75),
+                                    )
+                                    last_v = yv
+
+                        if show_ca_labels:
+                            ca_max = float(np.max(np.abs(y_ca))) if len(y_ca) else 1.0
+                            ca_max = ca_max if ca_max > 0 else 1.0
+                            last_c = None
+                            for i, (xv, yc) in enumerate(zip(x_vals, y_ca)):
+                                rel_delta = 100.0 if last_c is None else abs(yc - last_c) / ca_max * 100.0
+                                is_edge = i in (0, n_pts - 1)
+                                if is_edge or rel_delta >= min_step_pct:
+                                    lbl_txt = f"{yc:.0f}%" if ca_cumul_mode == "Pourcentage (%)" else (
+                                        f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k"
+                                    )
+                                    offset_y = -12 if (yc / ca_max) > 0.92 else 7
+                                    ax2.annotate(
+                                        lbl_txt,
+                                        xy=(xv, yc),
+                                        xytext=(0, offset_y),
+                                        textcoords="offset points",
+                                        ha="center", va="bottom" if offset_y > 0 else "top",
+                                        fontsize=7.5, fontweight="bold", color="#FBBF24",
+                                        bbox=dict(boxstyle="round,pad=0.15", fc="#0B1718", ec="none", alpha=0.75),
+                                    )
+                                    last_c = yc
+
+                        # Marge haute pour éviter toute collision avec la légende
+                        ax1.set_ylim(0, max(108, float(np.max(y_vol)) * 1.10))
+                        if ca_cumul_mode == "Pourcentage (%)":
+                            ax2.set_ylim(0, max(108, float(np.max(y_ca)) * 1.10))
 
                         lines = step_line + ca_line
                         labels = [l.get_label() for l in lines]
-                        ax1.legend(lines, labels, loc="upper left", facecolor="#111F21", edgecolor="#2D4040")
+                        ax1.legend(
+                            lines, labels,
+                            loc="lower center", bbox_to_anchor=(0.5, 1.02),
+                            ncol=2, frameon=True,
+                            facecolor="#111F21", edgecolor="#2D4040",
+                        )
 
+                        fig.tight_layout()
                         st.pyplot(fig, width="stretch")
                         plt.close(fig)
 
@@ -1702,14 +1768,28 @@ export_df = d[[
     'pva_2027', 'pv_ds_2027', 'marge_ds_2027', 'marge_ds_2027_pct',
     'pvc_2027', 'marge_pdv_2027', 'marge_pdv_2027_pct',
     'statut', 'commentaire',
-]].copy()
+]].rename(columns={
+    'pvf': 'OLD_PVC',
+    'p_litre': 'PL_OLD_PVC',
+    'idx_pvf': 'IDX_OLD_PVC',
+    'prop_pvf': 'NEW_PVC',
+    'prop_p_litre': 'PL_NEW_PVC',
+    'idx_pl_prop': 'IDX_PL_NEW_PVC',
+    'pva_2027': 'PVA_NEW',
+    'pv_ds_2027': 'PV_DS_NEW',
+    'marge_ds_2027': 'MARGE_DS_NEW',
+    'marge_ds_2027_pct': 'MARGE_DS_NEW_PCT',
+    'pvc_2027': 'PVC_NEW',
+    'marge_pdv_2027': 'MARGE_PDV_NEW',
+    'marge_pdv_2027_pct': 'MARGE_PDV_NEW_PCT',
+}).copy()
 
 c_exp1, c_exp2 = st.columns(2)
 with c_exp1:
     st.download_button(
         "📥 Exporter CSV",
         data=export_df.to_csv(index=False, sep=';').encode('utf-8-sig'),
-        file_name=f"OBPPC_{cat_key}_2027.csv",
+        file_name=f"OBPPC_{cat_key}_NEW_PVC.csv",
         mime="text/csv",
         width="stretch",
     )
@@ -1720,7 +1800,7 @@ with c_exp2:
     st.download_button(
         "📥 Exporter Excel",
         data=buf.getvalue(),
-        file_name=f"OBPPC_{cat_key}_2027.xlsx",
+        file_name=f"OBPPC_{cat_key}_NEW_PVC.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         width="stretch",
     )
