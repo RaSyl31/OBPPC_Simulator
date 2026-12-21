@@ -807,7 +807,6 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
     else:
         raw = pd.read_excel(uploaded_file, sheet_name=sheet_name, header=None)
 
-    # Détection des exports type "Volume à date 2026.xlsx" ou "data - ...xlsx" (Export)
     header_row = None
     for idx in range(min(6, len(raw))):
         vals = [str(v).strip().lower() for v in raw.iloc[idx].tolist()]
@@ -1505,7 +1504,7 @@ with tab4:
 # =============================================================================
 with tab5:
     st.markdown("##### 📈 Cumul Star — Graphe en escalier Volume (col) & Valeur CA (Ar)")
-    st.caption("Axe X : PVC (Ar) · Axe Y1 : Volume (col) · Axe Y2 : Valeur CA (PVC × col)")
+    st.caption("Axe X : PVC (Ar) · Axe Y1 : Volume (% col, fixe Gauche → Droite) · Axe Y2 : Cumul CA (paramétrable)")
     vol_file = st.file_uploader(
         "Charger le fichier Volume / SKU (Excel ou CSV)",
         type=["xlsx", "xls", "csv"],
@@ -1589,8 +1588,18 @@ with tab5:
                 df_seg = df_v[df_v["Segment"].isin(sel_segs)] if sel_segs else df_v.iloc[0:0]
                 all_brands = sorted(df_seg["Marque"].unique())
                 sel_brands = f2.multiselect("Filtrer par Marque", options=all_brands, default=all_brands, key="vol_filter_brand")
-                cumul_mode = f3.selectbox("Mode cumul", options=["Pourcentage (%)", "Valeur CA (Ar)"], key="cumul_mode_select")
-                cumul_dir = f4.selectbox("Sens cumul", options=["Gauche → Droite", "Droite → Gauche"], key="cumul_dir_select")
+
+                # Contrôles dédiés EXCLUSIVEMENT à la partie CA
+                ca_cumul_mode = f3.selectbox(
+                    "Mode cumul CA",
+                    options=["Pourcentage (%)", "Valeur CA (Ar)"],
+                    key="ca_cumul_mode_select",
+                )
+                ca_cumul_dir = f4.selectbox(
+                    "Sens cumul CA",
+                    options=["Gauche → Droite", "Droite → Gauche"],
+                    key="ca_cumul_dir_select",
+                )
 
                 df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
 
@@ -1609,24 +1618,43 @@ with tab5:
                         agg_plot["Part_Vol_Pct"] = agg_plot["Volume_col"] / total_vol * 100.0
                         agg_plot["Part_Val_Pct"] = (agg_plot["Valeur_CA"] / total_val * 100.0) if total_val else 0.0
 
-                        asc = cumul_dir.startswith("Gauche")
-                        agg_cum = agg_plot.sort_values("PVC", ascending=asc).reset_index(drop=True)
-                        agg_cum["Cumul_Vol_col"] = agg_cum["Volume_col"].cumsum()
-                        agg_cum["Cumul_Vol_Pct"] = agg_cum["Part_Vol_Pct"].cumsum()
-                        agg_cum["Cumul_Val_CA"] = agg_cum["Valeur_CA"].cumsum()
-                        agg_cum["Cumul_Val_Pct"] = agg_cum["Part_Val_Pct"].cumsum()
+                        # 1. Cumul Volume (col) : indépendant des filtres CA (Gauche -> Droite en %)
+                        vol_cum = (
+                            agg_plot[["PVC", "Volume_col", "Part_Vol_Pct"]]
+                            .sort_values("PVC", ascending=True)
+                            .reset_index(drop=True)
+                        )
+                        vol_cum["Cumul_Vol_col"] = vol_cum["Volume_col"].cumsum()
+                        vol_cum["Cumul_Vol_Pct"] = vol_cum["Part_Vol_Pct"].cumsum()
 
-                        plot_df = agg_cum.sort_values("PVC", ascending=True).reset_index(drop=True)
+                        # 2. Cumul CA : piloté UNIQUEMENT par ca_cumul_dir et ca_cumul_mode
+                        ca_asc = ca_cumul_dir.startswith("Gauche")
+                        ca_cum = (
+                            agg_plot[["PVC", "Valeur_CA", "Part_Val_Pct"]]
+                            .sort_values("PVC", ascending=ca_asc)
+                            .reset_index(drop=True)
+                        )
+                        ca_cum["Cumul_Val_CA"] = ca_cum["Valeur_CA"].cumsum()
+                        ca_cum["Cumul_Val_Pct"] = ca_cum["Part_Val_Pct"].cumsum()
 
-                        if cumul_mode == "Pourcentage (%)":
-                            y_vol = plot_df["Cumul_Vol_Pct"]
+                        plot_df = (
+                            vol_cum.merge(
+                                ca_cum[["PVC", "Cumul_Val_CA", "Cumul_Val_Pct"]],
+                                on="PVC",
+                                how="left",
+                            )
+                            .sort_values("PVC", ascending=True)
+                            .reset_index(drop=True)
+                        )
+
+                        y_vol = plot_df["Cumul_Vol_Pct"]
+                        y1_label = "Cumul Volume (% col)"
+
+                        if ca_cumul_mode == "Pourcentage (%)":
                             y_val = plot_df["Cumul_Val_Pct"]
-                            y1_label = "Cumul Volume (% col)"
                             y2_label = "Cumul Valeur CA (%)"
                         else:
-                            y_vol = plot_df["Cumul_Vol_col"]
                             y_val = plot_df["Cumul_Val_CA"]
-                            y1_label = "Cumul Volume (col)"
                             y2_label = "Cumul Valeur CA (Ar)"
 
                         fig, ax1 = plt.subplots(figsize=(12, 5.4))
@@ -1636,37 +1664,38 @@ with tab5:
 
                         l1 = ax1.step(
                             plot_df["PVC"], y_vol, where="post",
-                            color="#25A9C9", linewidth=2.3, label="Cumul Volume (col)",
+                            color="#25A9C9", linewidth=2.3, label="Cumul Volume (% col)",
                         )
                         ax1.scatter(plot_df["PVC"], y_vol, color="#25A9C9", s=28, zorder=4)
 
                         l2 = ax2.step(
                             plot_df["PVC"], y_val, where="post",
-                            color="#CE2424", linewidth=2.2, linestyle="--", label="Cumul Valeur CA (PVC × col)",
+                            color="#CE2424", linewidth=2.2, linestyle="--",
+                            label=f"Cumul CA ({'%' if ca_cumul_mode == 'Pourcentage (%)' else 'Ar'})",
                         )
                         ax2.scatter(plot_df["PVC"], y_val, color="#CE2424", s=28, marker="D", zorder=4)
 
                         for _, r in plot_df.iterrows():
                             x_val = r["PVC"]
-                            yv = r["Cumul_Vol_Pct"] if cumul_mode == "Pourcentage (%)" else r["Cumul_Vol_col"]
-                            lbl = f"{x_val:,.0f} Ar; {yv:.2f}%".replace(",", " ") if cumul_mode == "Pourcentage (%)" else f"{yv:,.0f} col".replace(",", " ")
+                            yv = r["Cumul_Vol_Pct"]
+                            lbl = f"{x_val:,.0f} Ar; {yv:.2f}%".replace(",", " ")
                             ax1.annotate(
                                 lbl, xy=(x_val, yv), xytext=(6, 4), textcoords="offset points",
                                 fontsize=7.5, color="#334155",
                                 bbox=dict(boxstyle="round,pad=0.18", facecolor="#FFFFFF", edgecolor="#CBD5E1", linewidth=0.7),
                             )
 
-                        ax1.set_title("Cumul Star — Volume (col) & Valeur CA", color="#334155", fontsize=13, pad=12)
+                        ax1.set_title("Cumul Star — Volume (% col) & CA", color="#334155", fontsize=13, pad=12)
                         ax1.set_ylabel(y1_label, color="#25A9C9", fontsize=9.5)
                         ax2.set_ylabel(y2_label, color="#CE2424", fontsize=9.5)
 
-                        if cumul_mode == "Pourcentage (%)":
-                            ax1.set_ylim(0, 105)
+                        ax1.set_ylim(0, 105)
+                        ax1.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=0))
+
+                        if ca_cumul_mode == "Pourcentage (%)":
                             ax2.set_ylim(0, 105)
-                            ax1.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=0))
                             ax2.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=0))
                         else:
-                            ax1.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:,.0f}".replace(",", " ")))
                             ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:,.0f}".replace(",", " ")))
 
                         ax1.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{int(x):,} Ar".replace(",", " ")))
@@ -1684,8 +1713,8 @@ with tab5:
                         plt.close(fig)
 
                         detail_cols = [c for c in ["Segment", "Marque", "Article", "PVC", "Volume_col", "Valeur_CA"] if c in df_plot.columns]
-                        with st.expander("Voir le détail SKU & cumul (% / CA)"):
-                            st.dataframe(agg_cum, width="stretch", hide_index=True)
+                        with st.expander("Voir le détail SKU & cumul CA"):
+                            st.dataframe(plot_df, width="stretch", hide_index=True)
                             st.caption("Détail des lignes filtrées :")
                             st.dataframe(df_plot[detail_cols], width="stretch", hide_index=True)
         except Exception as e:
@@ -1729,8 +1758,7 @@ export = export.rename(columns={
     'marge_pdv_pap_max_pct': 'Taux PDV/PAP max',
     'pva_2027': 'PVA 2027', 'pv_ds_2027': 'PV DS 2027',
     'marge_ds_2027': 'Marge DS 2027', 'marge_ds_2027_pct': 'Taux DS 2027',
-    'pvc_2027': 'PVC 2027',
-    'marge_pdv_2027': 'Marge PDV 2027',
+    'pvc_2027': 'PVC 2027', 'marge_pdv_2027': 'Marge PDV 2027',
     'marge_pdv_2027_pct': 'Taux PDV 2027',
     'statut': 'Statut', 'commentaire': 'Commentaire',
 })
