@@ -418,7 +418,6 @@ def _load_logo_b64(filename: str):
 
 @st.cache_data(show_spinner=False)
 def _load_star_logo_b64():
-    """Cherche STAR.png à la racine du script ou dans logos/STAR.png."""
     base = Path(__file__).resolve().parent
     for candidate in (base / "STAR.png", base / "logos" / "STAR.png", base / "logos" / "star.png"):
         if candidate.exists():
@@ -735,7 +734,7 @@ def compute(df, cfg):
 
 
 # =============================================================================
-# CATALOGUE GLOBAL POUR ENRICHIR LE FICHIER VOLUME/SKU
+# CATALOGUE GLOBAL POUR ENRICHIR LE FICHIER VOLUME/SKU (EN COLS)
 # =============================================================================
 @st.cache_data(show_spinner=False)
 def _build_catalog_lookup():
@@ -755,7 +754,6 @@ def _build_catalog_lookup():
 
 
 def _build_brand_patterns():
-    """Alias et marques triés du plus long au plus court pour éviter les collisions."""
     patterns = [
         ('BOOST VITALITY', 'BOOST VITALITY'),
         ('BOOSTER', 'BOOST VITALITY'),
@@ -793,7 +791,6 @@ def _build_brand_patterns():
 
 
 def _extract_volume_l(article_str):
-    """Extrait le volume en litres (supporte 33cl, 50 CL, 1.5L, 1,5 L, 20L)."""
     match = re.search(r'(\d+(?:[.,]\d+)?)\s*(CL|L)\b', str(article_str).upper())
     if not match:
         return None
@@ -810,29 +807,29 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
     else:
         raw = pd.read_excel(uploaded_file, sheet_name=sheet_name, header=None)
 
-    # Détection du format "Volume à date 2026.xlsx" (ligne contenant "Articles" et "Vente hl...")
+    # Détection des exports type "Volume à date 2026.xlsx" ou "data - ...xlsx" (Export)
     header_row = None
-    for idx in range(min(5, len(raw))):
+    for idx in range(min(6, len(raw))):
         vals = [str(v).strip().lower() for v in raw.iloc[idx].tolist()]
-        if 'articles' in vals and any('vente' in v or 'hl' in v for v in vals):
+        if 'articles' in vals and any(
+            ('vente' in v or 'hl' in v or 'col' in v or 'total' in v) for v in vals
+        ):
             header_row = idx
             break
 
     if header_row is not None:
         headers = [str(v).strip() for v in raw.iloc[header_row].tolist()]
-        # Sélection par position (.iloc) pour éviter le Length mismatch si un en-tête est dupliqué
         art_idx = next((i for i, h in enumerate(headers) if h.lower() == 'articles'), 0)
         vol_idx = next(
-            (i for i, h in enumerate(headers) if i != art_idx and ('vente' in h.lower() or 'hl' in h.lower())),
+            (i for i, h in enumerate(headers) if i != art_idx and ('vente' in h.lower() or 'col' in h.lower() or 'hl' in h.lower() or 'total' in h.lower())),
             1 if len(headers) > 1 else 0,
         )
         df_sku = raw.iloc[header_row + 1:, [art_idx, vol_idx]].copy()
-        df_sku.columns = ['Article', 'Volume']
+        df_sku.columns = ['Article', 'Volume_col']
         df_sku['Article'] = df_sku['Article'].astype(str).str.strip()
-        df_sku['Volume'] = pd.to_numeric(df_sku['Volume'], errors='coerce')
-        df_sku = df_sku.dropna(subset=['Volume'])
+        df_sku['Volume_col'] = pd.to_numeric(df_sku['Volume_col'], errors='coerce')
+        df_sku = df_sku.dropna(subset=['Volume_col'])
 
-        # Exclusion des lignes récapitulatives et de pied de tableau
         art_norm = df_sku['Article'].apply(_normalize)
         mask_noise = (
             (df_sku['Article'] == '')
@@ -880,9 +877,9 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
         df_sku['Segment'] = segments
         df_sku['Marque'] = marques
         df_sku['PVC'] = pvcs
+        df_sku['Valeur_CA'] = df_sku['PVC'] * df_sku['Volume_col']
         return df_sku, True
 
-    # Fichier tabulaire classique : relecture propre depuis le début du flux
     uploaded_file.seek(0)
     if is_csv:
         df_classic = pd.read_csv(uploaded_file)
@@ -1214,7 +1211,7 @@ html.append('</tbody></table>')
 st.markdown(''.join(html), unsafe_allow_html=True)
 
 # =============================================================================
-# ANALYSE CONCURRENTIELLE (restaurée)
+# ANALYSE CONCURRENTIELLE
 # =============================================================================
 if cfg['has_competitors']:
     st.markdown("---")
@@ -1504,11 +1501,11 @@ with tab4:
     )
 
 # =============================================================================
-# ONGLET 5 : GRAPHE EN ESCALIER VOLUME / PRIX (PVC) — AXE Y EN %
+# ONGLET 5 : GRAPHE EN ESCALIER VOLUME (col) & VALEUR CA (PVC × col)
 # =============================================================================
 with tab5:
-    st.markdown("##### 📈 Cumul Star — Graphe en escalier Volume (%) / Prix (PVC)")
-    st.caption("Axe X : Prix (PVC) en Ar · Axe Y : Part cumulée (%) du volume des SKU ayant ce prix")
+    st.markdown("##### 📈 Cumul Star — Graphe en escalier Volume (col) & Valeur CA (Ar)")
+    st.caption("Axe X : PVC (Ar) · Axe Y1 : Volume (col) · Axe Y2 : Valeur CA (PVC × col)")
     vol_file = st.file_uploader(
         "Charger le fichier Volume / SKU (Excel ou CSV)",
         type=["xlsx", "xls", "csv"],
@@ -1535,14 +1532,15 @@ with tab5:
                     )
                     with st.expander(f"Voir les {len(df_unmatched)} articles non rattachés"):
                         st.dataframe(
-                            df_unmatched[["Segment", "Marque", "Article", "Volume"]],
+                            df_unmatched[["Segment", "Marque", "Article", "Volume_col"]],
                             width="stretch",
                             hide_index=True,
                         )
                 df_v = df_parsed.copy()
                 df_v["PVC"] = pd.to_numeric(df_v["PVC"], errors="coerce")
-                df_v["Volume"] = pd.to_numeric(df_v["Volume"], errors="coerce")
-                df_v = df_v.dropna(subset=["PVC", "Volume"])
+                df_v["Volume_col"] = pd.to_numeric(df_v["Volume_col"], errors="coerce")
+                df_v = df_v.dropna(subset=["PVC", "Volume_col"])
+                df_v["Valeur_CA"] = df_v["PVC"] * df_v["Volume_col"]
             else:
                 cols = list(df_parsed.columns)
 
@@ -1570,102 +1568,130 @@ with tab5:
                     key="vol_col_pvc",
                 )
                 col_vol = c4.selectbox(
-                    "Colonne Volume", cols,
-                    index=cols.index(_guess_col(["volume", "vol", "hl", "qte", "quantite"], 0)),
+                    "Colonne Volume (col)", cols,
+                    index=cols.index(_guess_col(["col", "volume", "vol", "qte", "quantite"], 0)),
                     key="vol_col_vol",
                 )
                 df_v = pd.DataFrame({
                     "Segment": df_parsed[col_seg].astype(str).str.strip(),
                     "Marque": df_parsed[col_marque].astype(str).str.strip(),
                     "PVC": pd.to_numeric(df_parsed[col_pvc], errors="coerce"),
-                    "Volume": pd.to_numeric(df_parsed[col_vol], errors="coerce"),
-                }).dropna(subset=["PVC", "Volume"])
+                    "Volume_col": pd.to_numeric(df_parsed[col_vol], errors="coerce"),
+                }).dropna(subset=["PVC", "Volume_col"])
+                df_v["Valeur_CA"] = df_v["PVC"] * df_v["Volume_col"]
 
             if df_v.empty:
-                st.warning("Aucune ligne valide (PVC et Volume numériques) détectée dans le fichier.")
+                st.warning("Aucune ligne valide (PVC et Volume en col numériques) détectée dans le fichier.")
             else:
-                f1, f2 = st.columns(2)
+                f1, f2, f3, f4 = st.columns(4)
                 all_segs = sorted(df_v["Segment"].unique())
                 sel_segs = f1.multiselect("Filtrer par Segment", options=all_segs, default=all_segs, key="vol_filter_seg")
                 df_seg = df_v[df_v["Segment"].isin(sel_segs)] if sel_segs else df_v.iloc[0:0]
                 all_brands = sorted(df_seg["Marque"].unique())
                 sel_brands = f2.multiselect("Filtrer par Marque", options=all_brands, default=all_brands, key="vol_filter_brand")
+                cumul_mode = f3.selectbox("Mode cumul", options=["Pourcentage (%)", "Valeur CA (Ar)"], key="cumul_mode_select")
+                cumul_dir = f4.selectbox("Sens cumul", options=["Gauche → Droite", "Droite → Gauche"], key="cumul_dir_select")
+
                 df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
 
                 if df_plot.empty:
                     st.warning("Aucune donnée à afficher avec ces filtres.")
                 else:
                     agg_plot = (
-                        df_plot.groupby("PVC", as_index=False)["Volume"]
-                        .sum()
-                        .sort_values("PVC")
-                        .reset_index(drop=True)
+                        df_plot.groupby("PVC", as_index=False)
+                        .agg(Volume_col=("Volume_col", "sum"), Valeur_CA=("Valeur_CA", "sum"))
                     )
-                    total_vol = agg_plot["Volume"].sum()
+                    total_vol = agg_plot["Volume_col"].sum()
+                    total_val = agg_plot["Valeur_CA"].sum()
                     if total_vol <= 0:
-                        st.warning("Le volume total filtré est nul ou négatif — impossible de calculer les pourcentages.")
+                        st.warning("Le volume total filtré est nul ou négatif.")
                     else:
-                        agg_plot["Part_Pct"] = agg_plot["Volume"] / total_vol * 100.0
-                        agg_plot["Cumul_Pct"] = agg_plot["Part_Pct"].cumsum()
+                        agg_plot["Part_Vol_Pct"] = agg_plot["Volume_col"] / total_vol * 100.0
+                        agg_plot["Part_Val_Pct"] = (agg_plot["Valeur_CA"] / total_val * 100.0) if total_val else 0.0
 
-                        fig, ax = plt.subplots(figsize=(12, 5.2))
+                        asc = cumul_dir.startswith("Gauche")
+                        agg_cum = agg_plot.sort_values("PVC", ascending=asc).reset_index(drop=True)
+                        agg_cum["Cumul_Vol_col"] = agg_cum["Volume_col"].cumsum()
+                        agg_cum["Cumul_Vol_Pct"] = agg_cum["Part_Vol_Pct"].cumsum()
+                        agg_cum["Cumul_Val_CA"] = agg_cum["Valeur_CA"].cumsum()
+                        agg_cum["Cumul_Val_Pct"] = agg_cum["Part_Val_Pct"].cumsum()
+
+                        plot_df = agg_cum.sort_values("PVC", ascending=True).reset_index(drop=True)
+
+                        if cumul_mode == "Pourcentage (%)":
+                            y_vol = plot_df["Cumul_Vol_Pct"]
+                            y_val = plot_df["Cumul_Val_Pct"]
+                            y1_label = "Cumul Volume (% col)"
+                            y2_label = "Cumul Valeur CA (%)"
+                        else:
+                            y_vol = plot_df["Cumul_Vol_col"]
+                            y_val = plot_df["Cumul_Val_CA"]
+                            y1_label = "Cumul Volume (col)"
+                            y2_label = "Cumul Valeur CA (Ar)"
+
+                        fig, ax1 = plt.subplots(figsize=(12, 5.4))
                         fig.patch.set_facecolor("#FFFFFF")
-                        ax.set_facecolor("#FFFFFF")
-                        ax.step(
-                            agg_plot["PVC"],
-                            agg_plot["Cumul_Pct"],
-                            where="post",
-                            color="#25A9C9",
-                            linewidth=2.2,
-                            label="Cumul Star",
+                        ax1.set_facecolor("#FFFFFF")
+                        ax2 = ax1.twinx()
+
+                        l1 = ax1.step(
+                            plot_df["PVC"], y_vol, where="post",
+                            color="#25A9C9", linewidth=2.3, label="Cumul Volume (col)",
                         )
-                        ax.scatter(
-                            agg_plot["PVC"],
-                            agg_plot["Cumul_Pct"],
-                            color="#25A9C9",
-                            s=28,
-                            zorder=4,
+                        ax1.scatter(plot_df["PVC"], y_vol, color="#25A9C9", s=28, zorder=4)
+
+                        l2 = ax2.step(
+                            plot_df["PVC"], y_val, where="post",
+                            color="#CE2424", linewidth=2.2, linestyle="--", label="Cumul Valeur CA (PVC × col)",
                         )
-                        for _, r in agg_plot.iterrows():
-                            x_val, y_val = r["PVC"], r["Cumul_Pct"]
-                            ax.annotate(
-                                f"{x_val:,.0f} Ar; {y_val:.2f}%".replace(",", " "),
-                                xy=(x_val, y_val),
-                                xytext=(6, 4),
-                                textcoords="offset points",
-                                fontsize=7.5,
-                                color="#334155",
-                                bbox=dict(
-                                    boxstyle="round,pad=0.18",
-                                    facecolor="#FFFFFF",
-                                    edgecolor="#CBD5E1",
-                                    linewidth=0.7,
-                                ),
+                        ax2.scatter(plot_df["PVC"], y_val, color="#CE2424", s=28, marker="D", zorder=4)
+
+                        for _, r in plot_df.iterrows():
+                            x_val = r["PVC"]
+                            yv = r["Cumul_Vol_Pct"] if cumul_mode == "Pourcentage (%)" else r["Cumul_Vol_col"]
+                            lbl = f"{x_val:,.0f} Ar; {yv:.2f}%".replace(",", " ") if cumul_mode == "Pourcentage (%)" else f"{yv:,.0f} col".replace(",", " ")
+                            ax1.annotate(
+                                lbl, xy=(x_val, yv), xytext=(6, 4), textcoords="offset points",
+                                fontsize=7.5, color="#334155",
+                                bbox=dict(boxstyle="round,pad=0.18", facecolor="#FFFFFF", edgecolor="#CBD5E1", linewidth=0.7),
                             )
-                        ax.set_title("Cumul Star", color="#334155", fontsize=13, pad=12)
-                        ax.set_ylim(0, 102)
-                        ax.set_yticks(range(0, 105, 5))
-                        ax.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=2))
-                        ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{int(x):,} Ar".replace(",", " ")))
-                        ax.tick_params(colors="#475569", labelsize=8.5)
-                        ax.grid(True, which="major", color="#E2E8F0", linewidth=0.8)
-                        ax.spines["top"].set_visible(False)
-                        ax.spines["right"].set_visible(False)
-                        ax.spines["left"].set_color("#94A3B8")
-                        ax.spines["bottom"].set_color("#94A3B8")
-                        ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.22), frameon=False, fontsize=9)
+
+                        ax1.set_title("Cumul Star — Volume (col) & Valeur CA", color="#334155", fontsize=13, pad=12)
+                        ax1.set_ylabel(y1_label, color="#25A9C9", fontsize=9.5)
+                        ax2.set_ylabel(y2_label, color="#CE2424", fontsize=9.5)
+
+                        if cumul_mode == "Pourcentage (%)":
+                            ax1.set_ylim(0, 105)
+                            ax2.set_ylim(0, 105)
+                            ax1.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=0))
+                            ax2.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=0))
+                        else:
+                            ax1.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:,.0f}".replace(",", " ")))
+                            ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:,.0f}".replace(",", " ")))
+
+                        ax1.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{int(x):,} Ar".replace(",", " ")))
+                        ax1.tick_params(colors="#475569", labelsize=8.5)
+                        ax2.tick_params(colors="#CE2424", labelsize=8.5)
+                        ax1.grid(True, which="major", color="#E2E8F0", linewidth=0.8)
+                        ax1.spines["top"].set_visible(False)
+                        ax2.spines["top"].set_visible(False)
+
+                        lines = l1 + l2
+                        labels = [line.get_label() for line in lines]
+                        ax1.legend(lines, labels, loc="lower center", bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=False, fontsize=9)
+
                         st.pyplot(fig, width="stretch")
                         plt.close(fig)
 
-                        detail_cols = [c for c in ["Segment", "Marque", "Article", "PVC", "Volume"] if c in df_plot.columns]
-                        with st.expander("Voir le détail SKU & cumul (%)"):
-                            st.dataframe(agg_plot, width="stretch", hide_index=True)
+                        detail_cols = [c for c in ["Segment", "Marque", "Article", "PVC", "Volume_col", "Valeur_CA"] if c in df_plot.columns]
+                        with st.expander("Voir le détail SKU & cumul (% / CA)"):
+                            st.dataframe(agg_cum, width="stretch", hide_index=True)
                             st.caption("Détail des lignes filtrées :")
                             st.dataframe(df_plot[detail_cols], width="stretch", hide_index=True)
         except Exception as e:
             st.error(f"Erreur lors de la lecture du fichier : {e}")
     else:
-        st.info("Chargez `Volume à date 2026.xlsx` (ou un fichier CSV/Excel) pour afficher le graphe en escalier.")
+        st.info("Chargez `data - 2026-12-21T144827.464.xlsx` (ou un fichier CSV/Excel) pour afficher le graphe en escalier.")
 
 # =============================================================================
 # EXPORT CSV
