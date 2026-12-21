@@ -5,146 +5,435 @@ import re
 import base64
 from pathlib import Path
 
-st.set_page_config(page_title="Simulateur OBPPC", layout="wide",
-                   initial_sidebar_state="expanded")
+st.set_page_config(
+    page_title="Simulateur OBPPC",
+    page_icon="📊",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
-st.markdown("""
-<style>
-    .main .block-container { padding-top: 1.25rem; max-width: 100%; }
+# =============================================================================
+# STYLE CSS (Issu de code prev 2 + adaptation tableaux OBPPC & Tarifs)
+# =============================================================================
+st.markdown(
+    """
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-    .obppc { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    .obppc th {
-        background: #1a1f2b; color: #8b949e; padding: 10px 10px;
-        font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;
-        border: 1px solid #30363d; font-weight: 600; text-align: center;
-    }
-    .obppc th.left { text-align: left; }
-    .obppc td {
-        border: 1px solid #30363d; padding: 9px 10px;
-        text-align: right; color: #e6edf3; background: #0e1117;
-        font-variant-numeric: tabular-nums;
-    }
-    .obppc td.left { text-align: left; }
-    .obppc td.center { text-align: center; }
-    .obppc td.bold { font-weight: 600; }
-    .obppc td.muted { color: #8b949e; }
-    .obppc tr:hover td { background: #161b22; }
+        :root {
+            --bg-obsidian: #051F20;
+            --bg-surface: #0B2B26;
+            --bg-elevated: #123A34;
+            --border-subtle: rgba(142, 182, 155, 0.24);
+            --border-accent: rgba(190, 242, 100, 0.50);
+            --text-light: #FFFFFF;
+            --text-soft: #E6F2EC;
+            --text-dark: #000000;
+            --text-dark-muted: #000000;
+            --accent-mint: #6EE7B7;
+            --accent-lime: #BEF264;
+            --accent-teal: #14B8A6;
+        }
 
-    .obppc th.group-2026 {
-        background: #0d1b2a; color: #7dd3fc;
-        border-bottom: 2px solid #1e4976;
-        font-size: 0.72rem; letter-spacing: 0.1em;
-    }
-    .obppc th.group-2027 {
-        background: #1a0d2a; color: #c4b5fd;
-        border-bottom: 2px solid #5b21b6;
-        font-size: 0.72rem; letter-spacing: 0.1em;
-    }
-    .obppc th.group-comment {
-        background: #1a1f2b; color: #cbd5e1;
-        font-size: 0.72rem; letter-spacing: 0.1em;
-    }
+        .stApp,
+        .stApp p,
+        .stApp div,
+        .stApp label,
+        .stMarkdown,
+        .stMarkdown p,
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--text-light);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
 
-    .brand-star { color: #f85149 !important; font-weight: 700; }
-    .brand-comp { color: #e6edf3; font-weight: 700; }
+        .stApp span:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded):not(.material-icons) {
+            color: var(--text-light);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
 
-    .brand-logo {
-        display: inline-block;
-        width: 22px; height: 22px;
-        border-radius: 4px;
-        margin-right: 7px;
-        vertical-align: middle;
-        object-fit: contain;
-        background: #ffffff;
-        padding: 1px;
-        box-shadow: 0 0 0 1px rgba(255,255,255,0.12);
-    }
+        [data-testid="stIconMaterial"],
+        .material-symbols-rounded,
+        .material-icons {
+            font-family: 'Material Symbols Rounded', 'Material Icons' !important;
+            font-feature-settings: 'liga' 1 !important;
+        }
 
-    .brand-logo-fallback {
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 22px; height: 22px; border-radius: 4px;
-        font-size: 0.62rem; font-weight: 800; color: #fff;
-        margin-right: 7px; vertical-align: middle;
-        text-transform: uppercase;
-    }
+        .stApp {
+            background: radial-gradient(circle at 82% 14%, rgba(20, 184, 166, 0.15) 0%, rgba(5, 31, 32, 0.0) 42%),
+                        radial-gradient(circle at 12% 88%, rgba(190, 242, 100, 0.07) 0%, rgba(5, 31, 32, 0.0) 45%),
+                        linear-gradient(180deg, #04191A 0%, #051F20 52%, #072627 100%);
+        }
 
-    .tag {
-        display: inline-block; padding: 1px 6px; border-radius: 3px;
-        font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em;
-        text-transform: uppercase;
-    }
-    .tag-star { background: #f85149; color: #fff; }
-    .tag-comp { background: #484f58; color: #e6edf3; }
+        [data-testid="stSidebar"] {
+            background: linear-gradient(180deg, #072425 0%, #041819 100%);
+            border-right: 1px solid var(--border-subtle);
+        }
 
-    .role-dot { display: inline-block; width: 8px; height: 8px;
-                border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+        [data-testid="stSidebar"] *:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded):not(.material-icons),
+        [data-testid="stSidebar"] h1,
+        [data-testid="stSidebar"] h2,
+        [data-testid="stSidebar"] h3,
+        [data-testid="stSidebar"] label,
+        [data-testid="stSidebar"] p {
+            color: var(--text-light) !important;
+        }
 
-    .ok { color: #3fb950; font-weight: 700; }
-    .ko { color: #f85149; font-weight: 700; }
+        /* Zones claires : texte noir pour une lisibilité maximale */
+        [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"],
+        [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] small,
+        [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] span,
+        [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] div,
+        [data-testid="stSidebar"] [data-testid="stFileUploaderDropzone"] p,
+        [data-testid="stFileUploaderDropzone"],
+        [data-testid="stFileUploaderDropzone"] small,
+        [data-testid="stFileUploaderDropzone"] span,
+        [data-testid="stFileUploaderDropzone"] div,
+        [data-testid="stFileUploaderDropzone"] p,
+        [data-baseweb="popover"] *,
+        [role="listbox"] *,
+        [role="option"] *,
+        ul[data-testid="stSelectboxVirtualDropdown"] *,
+        .stDateInput input,
+        .stTimeInput input {
+            color: #000000 !important;
+        }
 
-    .kpi-band {
-        display: grid; grid-template-columns: repeat(5, 1fr);
-        gap: 0.6rem; margin: 0.5rem 0 1rem 0;
-    }
-    .kpi-tile {
-        background: #161b22; border: 1px solid #30363d;
-        border-radius: 6px; padding: 0.7rem 0.9rem;
-    }
-    .kpi-tile .lab {
-        font-size: 0.62rem; color: #8b949e; text-transform: uppercase;
-        letter-spacing: 0.07em; font-weight: 600;
-    }
-    .kpi-tile .val {
-        font-size: 1.25rem; color: #e6edf3; font-weight: 700;
-        font-variant-numeric: tabular-nums; margin-top: 3px;
-    }
+        [data-testid="stFileUploaderDropzone"] {
+            background-color: #EAF4EE !important;
+            border: 1.5px dashed #147A68 !important;
+            border-radius: 14px !important;
+        }
 
-    .pap-info {
-        background: #0c1a24; border: 1px solid #0e7490;
-        border-radius: 6px; padding: 10px 14px; margin: 8px 0 14px 0;
-        font-size: 0.78rem; color: #cbd5e1;
-    }
+        [data-testid="stFileUploaderDropzone"] [data-testid="stIconMaterial"],
+        [data-testid="stFileUploaderDropzone"] .material-symbols-rounded,
+        [data-testid="stFileUploaderDropzone"] .material-icons {
+            display: none !important;
+        }
 
-    .tarif-table {
-        width: 100%; border-collapse: collapse;
-        font-size: 0.85rem; background: #0e1117; color: #e6edf3;
-    }
-    .tarif-table th, .tarif-table td {
-        border: 1px solid #30363d; padding: 10px 12px;
-        font-variant-numeric: tabular-nums;
-        background: #0e1117;
-    }
-    .tarif-table thead th {
-        background: #1a1f2b; color: #f85149; text-align: center;
-        font-weight: 700; font-size: 0.72rem;
-        text-transform: uppercase; letter-spacing: 0.05em;
-    }
-    .tarif-table thead th.corner {
-        text-align: left; color: #8b949e; font-size: 0.7rem;
-    }
-    .tarif-table thead th .sub {
-        color: #f85149; font-weight: 800;
-    }
-    .tarif-table .brand-cell {
-        text-align: left; font-weight: 700; min-width: 130px;
-        color: #e6edf3;
-    }
-    .tarif-table .price-cell {
-        text-align: center; line-height: 1.4;
-    }
-    .tarif-table .old-price {
-        color: #8b949e; text-decoration: line-through;
-        font-size: 0.8rem;
-    }
-    .tarif-table .new-price {
-        color: #3fb950; font-weight: 700; font-size: 0.9rem;
-    }
-    .tarif-table .same-price {
-        color: #e6edf3; font-weight: 600; font-size: 0.85rem;
-    }
-    .tarif-table .empty { color: #30363d; }
-</style>
-""", unsafe_allow_html=True)
+        [data-testid="stFileUploaderDropzone"] button,
+        [data-testid="stFileUploaderDropzone"] button * {
+            background-color: #092927 !important;
+            color: #FFFFFF !important;
+            border: 1px solid #092927 !important;
+        }
+
+        [data-baseweb="popover"],
+        [data-baseweb="popover"] > div,
+        [role="listbox"],
+        ul[data-testid="stSelectboxVirtualDropdown"] {
+            background-color: #F2F8F4 !important;
+            color: var(--text-dark) !important;
+            border-color: #9BB8AA !important;
+        }
+
+        [role="option"]:hover,
+        [role="option"][aria-selected="true"] {
+            background-color: #CFEAD9 !important;
+            color: var(--text-dark) !important;
+        }
+
+        [data-baseweb="select"] > div,
+        [data-baseweb="input"] > div,
+        .stNumberInput input,
+        .stTextInput input,
+        .stTextArea textarea {
+            background-color: #092927 !important;
+            color: var(--text-light) !important;
+            border-color: var(--border-subtle) !important;
+            border-radius: 10px !important;
+        }
+
+        [data-baseweb="select"] span,
+        [data-baseweb="select"] div,
+        [data-baseweb="tag"] span {
+            color: var(--text-light) !important;
+        }
+
+        [data-baseweb="tag"] {
+            background-color: rgba(20, 184, 166, 0.24) !important;
+            border: 1px solid rgba(110, 231, 183, 0.4) !important;
+        }
+
+        [data-testid="stMainBlockContainer"],
+        [data-testid="stAppViewBlockContainer"],
+        .main .block-container {
+            padding-top: 1.25rem !important;
+            max-width: 100%;
+        }
+
+        [data-testid="stHeader"] {
+            background: transparent !important;
+            height: 2.1rem !important;
+        }
+
+        /* =========================================================
+           HERO BANNER
+           ========================================================= */
+        .sop-hero {
+            background: linear-gradient(125deg, rgba(11, 43, 38, 0.94) 0%, rgba(5, 31, 32, 0.90) 65%, rgba(20, 184, 166, 0.16) 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 1.4rem 2rem;
+            margin-bottom: 1.25rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1.5rem;
+        }
+
+        .sop-hero-content {
+            flex: 1;
+        }
+
+        .sop-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--accent-mint) !important;
+            background: rgba(110, 231, 183, 0.12);
+            border: 1px solid rgba(110, 231, 183, 0.30);
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
+            margin-bottom: 0.7rem;
+        }
+
+        .sop-hero-title {
+            font-family: 'Cormorant Garamond', Georgia, serif !important;
+            font-size: 2.55rem;
+            font-weight: 700;
+            line-height: 1.08;
+            color: #FFFFFF !important;
+            margin: 0 0 0.45rem 0;
+            letter-spacing: -0.01em;
+        }
+
+        .sop-hero-title em {
+            font-style: italic;
+            color: var(--accent-mint) !important;
+            font-weight: 600;
+        }
+
+        .sop-hero-sub {
+            color: var(--text-soft) !important;
+            font-size: 0.98rem;
+            line-height: 1.5;
+            margin: 0;
+            max-width: 78ch;
+        }
+
+        .star-hero-logo {
+            height: 78px;
+            width: auto;
+            object-fit: contain;
+            background: #FFFFFF;
+            padding: 8px 14px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            flex-shrink: 0;
+        }
+
+        .star-sidebar-logo {
+            height: 44px;
+            width: auto;
+            object-fit: contain;
+            background: #FFFFFF;
+            padding: 5px 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        /* KPI TILES */
+        .kpi-band {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.65rem;
+            margin: 0.5rem 0 1rem 0;
+        }
+
+        .kpi-tile {
+            background: linear-gradient(160deg, rgba(13, 49, 44, 0.90) 0%, rgba(7, 30, 31, 0.94) 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 0.95rem 1.1rem;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
+        }
+
+        .kpi-tile .lab {
+            font-size: 0.72rem;
+            color: var(--text-soft);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+
+        .kpi-tile .val {
+            font-size: 1.45rem;
+            color: #FFFFFF;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            margin-top: 4px;
+        }
+
+        /* ONGLETS */
+        .stTabs [data-baseweb="tab-list"] {
+            gap: 0.5rem;
+            background-color: rgba(7, 30, 31, 0.80);
+            padding: 0.35rem;
+            border-radius: 14px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 1rem;
+        }
+
+        .stTabs [data-baseweb="tab"],
+        .stTabs [data-baseweb="tab"] * {
+            border-radius: 10px;
+            color: var(--text-soft) !important;
+            font-weight: 600;
+        }
+
+        .stTabs [aria-selected="true"],
+        .stTabs [aria-selected="true"] * {
+            background: linear-gradient(135deg, rgba(190, 242, 100, 0.18), rgba(110, 231, 183, 0.16)) !important;
+            color: #FFFFFF !important;
+            border-color: var(--border-accent) !important;
+        }
+
+        /* TABLEAUX OBPPC (Style code prev 2 : fond sombre + grilles vert fluo #39FF14) */
+        .obppc, .tarif-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            background-color: #082425;
+            color: #FFFFFF;
+            border: 1.5px solid #39FF14;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .obppc th, .tarif-table thead th {
+            background-color: #020C0D !important;
+            color: #FFFFFF !important;
+            padding: 10px 10px;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border: 1px solid #39FF14 !important;
+            border-bottom: 2px solid #39FF14 !important;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .obppc th.left { text-align: left; }
+        .obppc th.group-2026 { background-color: #072A2B !important; color: #6EE7B7 !important; }
+        .obppc th.group-2027 { background-color: #0F2E1D !important; color: #BEF264 !important; }
+        .obppc th.group-comment { background-color: #020C0D !important; color: #E6F2EC !important; }
+
+        .obppc td, .tarif-table td {
+            border: 1px solid #39FF14 !important;
+            padding: 8px 10px;
+            text-align: right;
+            color: #FFFFFF;
+            background-color: #082425;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .obppc tbody tr:nth-child(even) td,
+        .tarif-table tbody tr:nth-child(even) td {
+            background-color: #0C2E30;
+        }
+
+        .obppc tr:hover td,
+        .tarif-table tr:hover td {
+            background-color: #133F42 !important;
+        }
+
+        .obppc td.left { text-align: left; }
+        .obppc td.center { text-align: center; }
+        .obppc td.bold { font-weight: 700; }
+        .obppc td.muted { color: #B6D3C4 !important; }
+
+        .brand-star { color: #6EE7B7 !important; font-weight: 700; }
+        .brand-comp { color: #FFFFFF; font-weight: 700; }
+
+        .brand-logo {
+            display: inline-block;
+            width: 22px; height: 22px;
+            border-radius: 4px;
+            margin-right: 7px;
+            vertical-align: middle;
+            object-fit: contain;
+            background: #FFFFFF;
+            padding: 1px;
+        }
+
+        .brand-logo-fallback {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 22px; height: 22px; border-radius: 4px;
+            font-size: 0.62rem; font-weight: 800; color: #fff;
+            margin-right: 7px; vertical-align: middle;
+            text-transform: uppercase;
+        }
+
+        .tag {
+            display: inline-block; padding: 1px 6px; border-radius: 4px;
+            font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .tag-star { background: #CE2424; color: #fff; }
+        .tag-comp { background: #334155; color: #E6F2EC; }
+
+        .role-dot {
+            display: inline-block; width: 8px; height: 8px;
+            border-radius: 50%; margin-right: 6px; vertical-align: middle;
+        }
+
+        .ok { color: #6EE7B7 !important; font-weight: 700; }
+        .ko { color: #FB7185 !important; font-weight: 700; }
+
+        .pap-info {
+            background: rgba(11, 43, 38, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-left: 4px solid var(--accent-mint);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 8px 0 14px 0;
+            font-size: 0.84rem;
+            color: var(--text-soft);
+        }
+
+        .tarif-table thead th .sub { color: #BEF264; font-weight: 800; }
+        .tarif-table .brand-cell { text-align: left; font-weight: 700; min-width: 130px; }
+        .tarif-table .price-cell { text-align: center; line-height: 1.4; }
+        .tarif-table .old-price { color: #94A3B8; text-decoration: line-through; font-size: 0.8rem; }
+        .tarif-table .new-price { color: #6EE7B7; font-weight: 700; font-size: 0.9rem; }
+        .tarif-table .same-price { color: #FFFFFF; font-weight: 600; font-size: 0.85rem; }
+        .tarif-table .empty { color: #335552; }
+
+        /* Bouton téléchargement style code prev 2 */
+        .stDownloadButton > button {
+            background: linear-gradient(135deg, #BEF264 0%, #86EFAC 100%) !important;
+            border: none !important;
+            border-radius: 999px !important;
+            padding: 0.6rem 1.4rem !important;
+            box-shadow: 0 10px 24px rgba(190, 242, 100, 0.22);
+        }
+        .stDownloadButton > button,
+        .stDownloadButton > button * {
+            color: #051F20 !important;
+            font-weight: 700 !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 # =============================================================================
@@ -205,7 +494,7 @@ DEFAULT_LOGO = {'color': '#64748b', 'init': '?'}
 
 
 # =============================================================================
-# CHARGEMENT DES LOGOS
+# CHARGEMENT DES LOGOS (Marques + Logo STAR)
 # =============================================================================
 LOGOS_DIR = Path(__file__).parent / "logos"
 
@@ -221,6 +510,29 @@ def _load_logo_b64(filename: str):
         return base64.b64encode(path.read_bytes()).decode()
     except Exception:
         return None
+
+
+@st.cache_data(show_spinner=False)
+def _load_star_logo_b64():
+    """Cherche STAR.png à la racine du script ou dans logos/STAR.png."""
+    base = Path(__file__).resolve().parent
+    for candidate in (base / "STAR.png", base / "logos" / "STAR.png", base / "logos" / "star.png"):
+        if candidate.exists():
+            try:
+                return base64.b64encode(candidate.read_bytes()).decode()
+            except Exception:
+                return None
+    return None
+
+
+def star_logo_img_html(css_class="star-hero-logo"):
+    b64 = _load_star_logo_b64()
+    if b64:
+        return f'<img class="{css_class}" src="data:image/png;base64,{b64}" alt="Logo STAR" />'
+    return (
+        f'<div class="{css_class}" style="display:flex;align-items:center;justify-content:center;'
+        f'color:#CE2424;font-weight:800;font-size:1.25rem;letter-spacing:0.08em;">STAR</div>'
+    )
 
 
 def brand_logo_html(marque):
@@ -649,7 +961,7 @@ CATEGORIES = {
 # =============================================================================
 ROLE_COLORS = {
     'Entry (Entrée de gamme)': '#58a6ff',
-    'Frequency (Cœur de gamme)': '#3fb950',
+    'Frequency (Cœur de gamme)': '#6EE7B7',
     'Upsize (Grand format)': '#d29922',
     'Upscale (Premium)': '#bc8cff',
     'Upscale (Super-Premium Niche)': '#a855f7',
@@ -792,6 +1104,7 @@ if 'commentaires' not in st.session_state:
 # SIDEBAR
 # =============================================================================
 with st.sidebar:
+    st.markdown(star_logo_img_html("star-sidebar-logo"), unsafe_allow_html=True)
     st.markdown("### Simulateur OBPPC")
     st.caption("Occasion · Brand · Package · Price · Channel")
     st.markdown("---")
@@ -829,15 +1142,15 @@ with st.sidebar:
         ck = [k for k in ROLE_COLORS if k.startswith(r)]
         color = ROLE_COLORS[ck[0]] if ck else '#64748b'
         st.markdown(
-            f"<div style='font-size:0.72rem; color:#cbd5e1; margin-bottom:3px;'>"
+            f"<div style='font-size:0.72rem; color:#E6F2EC; margin-bottom:3px;'>"
             f"<span class='role-dot' style='background:{color};'></span>"
             f"<b>{r}</b> — {target}</div>",
             unsafe_allow_html=True)
 
     st.markdown("---")
     st.markdown(
-        f"<div style='font-size:0.68rem; color:#6e7681; line-height:1.6;'>"
-        f"<b style='color:#a5b4fc;'>Références d'index</b><br>"
+        f"<div style='font-size:0.68rem; color:#B6D3C4; line-height:1.6;'>"
+        f"<b style='color:#6EE7B7;'>Références d'index</b><br>"
         f"• Index <b>PVF</b> : {cfg['ref_label_pvf']}<br>"
         f"• Index <b>P/L</b> : {cfg['ref_label_pl']}"
         f"</div>",
@@ -845,11 +1158,24 @@ with st.sidebar:
 
 
 # =============================================================================
-# HEADER
+# HEADER (Modèle sop-hero avec logo STAR)
 # =============================================================================
-st.markdown(f"## Simulateur OBPPC — {cfg['label']}")
+st.markdown(
+    f"""
+    <div class="sop-hero">
+        <div class="sop-hero-content">
+            <div class="sop-eyebrow">● OBPPC BY PERF_CO ●</div>
+            <h1 class="sop-hero-title">SIMULATEUR <em>OBPPC</em></h1>
+            <p class="sop-hero-sub">Occasion–Brand–Pack–Price–Channel</p>
+        </div>
+        {star_logo_img_html("star-hero-logo")}
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 st.caption(
-    f"Index PVF → {cfg['ref_label_pvf']} &nbsp;·&nbsp; "
+    f"Catégorie active : **{cfg['label']}**  ·  "
+    f"Index PVF → {cfg['ref_label_pvf']}  ·  "
     f"Index P/L → {cfg['ref_label_pl']}"
 )
 
@@ -872,7 +1198,7 @@ if df.empty:
 st.markdown("### PAP — Prix d'Achat Produit")
 st.markdown(
     '<div class="pap-info">'
-    '<b style="color:#a5b4fc;">💡 Logique PAP</b><br>'
+    '<b style="color:#6EE7B7;">💡 Logique PAP</b><br>'
     '• <b>PAP min</b> = <b>PVC</b> (donnée OBPPC existante)<br>'
     '• <b>PAP max</b> = colonne <code>Prix de vente</code> du fichier '
     '<b>CR PANEL</b> (feuille <code>Saisie</code>), agrégée par SKU.'
@@ -1088,7 +1414,7 @@ if cfg['has_competitors']:
         <div class="kpi-tile"><div class="lab">SKU STAR</div><div class="val">{n_star}</div></div>
         <div class="kpi-tile"><div class="lab">SKU Concurrents</div><div class="val">{n_comp}</div></div>
         <div class="kpi-tile"><div class="lab">Conformes</div>
-            <div class="val" style="color:{'#3fb950' if taux>=70 else '#d29922' if taux>=40 else '#f85149'};">
+            <div class="val" style="color:{'#6EE7B7' if taux>=70 else '#d29922' if taux>=40 else '#FB7185'};">
                 {n_ok}/{n_total}</div></div>
         <div class="kpi-tile"><div class="lab">Hausse moyenne</div>
             <div class="val">{d['hausse_pct'].mean()*100:+.1f}%</div></div>
@@ -1101,7 +1427,7 @@ else:
     <div class="kpi-band">
         <div class="kpi-tile"><div class="lab">Références</div><div class="val">{n_total}</div></div>
         <div class="kpi-tile"><div class="lab">Conformes</div>
-            <div class="val" style="color:{'#3fb950' if taux>=70 else '#d29922' if taux>=40 else '#f85149'};">
+            <div class="val" style="color:{'#6EE7B7' if taux>=70 else '#d29922' if taux>=40 else '#FB7185'};">
                 {n_ok}/{n_total}</div></div>
         <div class="kpi-tile"><div class="lab">Hausse moyenne</div>
             <div class="val">{d['hausse_pct'].mean()*100:+.1f}%</div></div>
@@ -1138,7 +1464,7 @@ for _, row in d.iterrows():
     color = ROLE_COLORS.get(row['role'], '#64748b')
     statut_cls = 'ok' if row['statut'] == 'OK' else 'ko'
     hp = row['hausse_pct'] * 100
-    hausse_color = '#3fb950' if hp > 0 else '#8b949e' if hp == 0 else '#f85149'
+    hausse_color = '#6EE7B7' if hp > 0 else '#B6D3C4' if hp == 0 else '#FB7185'
 
     pap_min_txt = fmt(row['pap_min'])
     if row['pap_max'] > 0:
@@ -1186,10 +1512,10 @@ if cfg['has_competitors']:
         st.markdown(f"""
         <div class="kpi-tile" style="padding:1rem 1.2rem;">
             <div class="lab">Prix / L moyen STAR</div>
-            <div class="val" style="font-size:1.6rem; color:#a5b4fc;">
+            <div class="val" style="font-size:1.6rem; color:#6EE7B7;">
                 {star_val:,.0f} Ar
             </div>
-            <div style="font-size:0.75rem; color:#8b949e; margin-top:6px;">
+            <div style="font-size:0.75rem; color:#B6D3C4; margin-top:6px;">
                 Index vs référence : {(star_val/ref_pl*100):.0f}
             </div>
         </div>
@@ -1199,10 +1525,10 @@ if cfg['has_competitors']:
         st.markdown(f"""
         <div class="kpi-tile" style="padding:1rem 1.2rem;">
             <div class="lab">Prix / L moyen Concurrents</div>
-            <div class="val" style="font-size:1.6rem; color:#cbd5e1;">
+            <div class="val" style="font-size:1.6rem; color:#E6F2EC;">
                 {comp_val:,.0f} Ar
             </div>
-            <div style="font-size:0.75rem; color:#8b949e; margin-top:6px;">
+            <div style="font-size:0.75rem; color:#B6D3C4; margin-top:6px;">
                 Index vs référence : {(comp_val/ref_pl*100):.0f}
             </div>
         </div>
@@ -1218,21 +1544,18 @@ if cfg['has_competitors']:
         if pd.isna(s) or pd.isna(c) or c == 0:
             continue
         ecart = (s - c) / c * 100
-        color = '#f85149' if ecart > 15 else '#d29922' if ecart > 5 else '#3fb950'
+        color = '#FB7185' if ecart > 15 else '#d29922' if ecart > 5 else '#6EE7B7'
         sign = 'plus cher' if ecart > 0 else 'moins cher'
         st.markdown(
-            f"<div style='padding:8px 12px; background:#161b22; "
+            f"<div style='padding:8px 12px; background:rgba(11, 43, 38, 0.85); "
             f"border-left:3px solid {color}; border-radius:6px; margin-bottom:6px;'>"
-            f"<b style='color:#e6edf3;'>{role}</b> — STAR est "
+            f"<b style='color:#FFFFFF;'>{role}</b> — STAR est "
             f"<span style='color:{color}; font-weight:600;'>"
             f"{abs(ecart):.0f}% {sign}</span> que la concurrence "
-            f"<span style='color:#8b949e; font-size:0.8rem;'>"
+            f"<span style='color:#B6D3C4; font-size:0.8rem;'>"
             f"(STAR {s:,.0f} vs Concur. {c:,.0f} Ar/L)</span></div>",
             unsafe_allow_html=True)
 
-    # =========================================================================
-    # COMPARAISON PAR CONTENANCE — MAX au lieu de moyenne
-    # =========================================================================
     st.markdown("---")
     st.markdown("##### Comparaison par contenance — tous formats confondus")
     st.caption("Regroupement par volume (L), trié du PVF le plus bas au plus élevé.")
@@ -1247,37 +1570,36 @@ if cfg['has_competitors']:
         star_rows = sub[sub['type'] == 'STAR']
         comp_rows = sub[sub['type'] == 'Concurrent']
 
-        # ✅ MAX au lieu de mean()
         star_pl = star_rows['p_litre'].max() if not star_rows.empty else None
         comp_pl = comp_rows['p_litre'].max() if not comp_rows.empty else None
 
         if star_pl is not None and comp_pl is not None and comp_pl > 0:
             ecart = (star_pl - comp_pl) / comp_pl * 100
             if ecart > 15:
-                ecart_color, ecart_label = '#f85149', f"STAR {ecart:+.0f}% plus cher"
+                ecart_color, ecart_label = '#FB7185', f"STAR {ecart:+.0f}% plus cher"
             elif ecart > 5:
                 ecart_color, ecart_label = '#d29922', f"STAR {ecart:+.0f}% plus cher"
             elif ecart < -5:
-                ecart_color, ecart_label = '#3fb950', f"STAR {ecart:+.0f}% moins cher"
+                ecart_color, ecart_label = '#6EE7B7', f"STAR {ecart:+.0f}% moins cher"
             else:
-                ecart_color, ecart_label = '#8b949e', "Positionnement aligné"
+                ecart_color, ecart_label = '#B6D3C4', "Positionnement aligné"
         elif star_pl is not None and comp_pl is None:
-            ecart_color, ecart_label = '#a5b4fc', "Pas de concurrent sur cette contenance"
+            ecart_color, ecart_label = '#6EE7B7', "Pas de concurrent sur cette contenance"
         elif star_pl is None and comp_pl is not None:
-            ecart_color, ecart_label = '#6e7681', "STAR absent sur cette contenance"
+            ecart_color, ecart_label = '#94A3B8', "STAR absent sur cette contenance"
         else:
-            ecart_color, ecart_label = '#8b949e', "—"
+            ecart_color, ecart_label = '#B6D3C4', "—"
 
         vol_cl = int(round(vol_ * 100))
         n_sku = len(sub)
 
         st.markdown(
-            f"<div style='background:#1a1f2b; border:1px solid #30363d; "
-            f"border-radius:6px; padding:8px 12px; margin:14px 0 6px 0; "
+            f"<div style='background:rgba(11, 43, 38, 0.90); border:1px solid rgba(142, 182, 155, 0.24); "
+            f"border-radius:8px; padding:8px 12px; margin:14px 0 6px 0; "
             f"display:flex; justify-content:space-between; align-items:center;'>"
-            f"<div style='font-weight:700; color:#e6edf3; font-size:0.95rem;'>"
+            f"<div style='font-weight:700; color:#FFFFFF; font-size:0.95rem;'>"
             f"📦 {vol_cl} cl "
-            f"<span style='color:#8b949e; font-weight:400; font-size:0.8rem;'>"
+            f"<span style='color:#B6D3C4; font-weight:400; font-size:0.8rem;'>"
             f"· {n_sku} SKU</span></div>"
             f"<div style='font-size:0.75rem; color:{ecart_color}; font-weight:600;'>"
             f"{ecart_label}</div></div>",
@@ -1343,7 +1665,6 @@ tab1, tab2, tab3, tab4 = st.tabs([
 # ONGLET 1 : PRIX & INDEX avec Commentaire ÉDITABLE
 # =============================================================================
 with tab1:
-    # En-têtes fusionnés 2026 / 2027 / Commentaire
     html = ['<table class="obppc"><thead>',
             '<tr>',
             '<th class="left" rowspan="2">Marque</th>',
@@ -1379,9 +1700,6 @@ with tab1:
     html.append('</tbody></table>')
     st.markdown(''.join(html), unsafe_allow_html=True)
 
-    # -------------------------------------------------------------------------
-    # ✅ Éditeur des commentaires (uniquement 3 colonnes)
-    # -------------------------------------------------------------------------
     st.markdown("###### ✏️ Modifier les commentaires")
     st.caption("Cliquez dans la colonne Commentaire pour saisir ou modifier.")
 
@@ -1531,9 +1849,9 @@ with tab4:
 
         logo_html = brand_logo_html(brand)
         if cfg['star_brands'] is not None and brand in cfg['star_brands']:
-            name_html = f'<span style="color:#f85149; font-weight:700;">{brand}</span>'
+            name_html = f'<span style="color:#6EE7B7; font-weight:700;">{brand}</span>'
         else:
-            name_html = f'<span style="color:#e6edf3; font-weight:700;">{brand}</span>'
+            name_html = f'<span style="color:#FFFFFF; font-weight:700;">{brand}</span>'
 
         html.append(f'<td class="brand-cell">{logo_html}{name_html}</td>')
 
@@ -1567,10 +1885,10 @@ with tab4:
     st.markdown(''.join(html), unsafe_allow_html=True)
 
     st.markdown(
-        '<div style="margin-top:14px; font-size:0.72rem; color:#8b949e;">'
-        '<b style="color:#e6edf3;">Légende :</b> '
-        '<span style="color:#8b949e; text-decoration:line-through;">ancien prix 2026</span> '
-        '→ <span style="color:#3fb950; font-weight:700;">nouveau prix 2027</span> '
+        '<div style="margin-top:14px; font-size:0.72rem; color:#B6D3C4;">'
+        '<b style="color:#FFFFFF;">Légende :</b> '
+        '<span style="color:#94A3B8; text-decoration:line-through;">ancien prix 2026</span> '
+        '→ <span style="color:#6EE7B7; font-weight:700;">nouveau prix 2027</span> '
         '· Montants en <b>Ariary</b>.'
         '</div>',
         unsafe_allow_html=True,
