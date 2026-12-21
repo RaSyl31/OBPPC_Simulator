@@ -739,7 +739,7 @@ def compute(df, cfg):
 
 
 # =============================================================================
-# CATALOGUE GLOBAL POUR ENRICHIR LE FICHIER VOLUME/SKU (EN COLS)
+# CATALOGUE GLOBAL POUR ENRICHIR LE FICHIER VOLUME/SKU (VOLUME OBPPC.xlsx)
 # =============================================================================
 @st.cache_data(show_spinner=False)
 def _build_catalog_lookup():
@@ -804,6 +804,17 @@ def _extract_volume_l(article_str):
     return val / 100.0 if unit == 'CL' else val
 
 
+def _find_col_index(headers_lower, candidates, exclude=None):
+    exclude = set(exclude or [])
+    for kw in candidates:
+        for i, h in enumerate(headers_lower):
+            if i in exclude:
+                continue
+            if kw in h:
+                return i
+    return None
+
+
 def _parse_volume_sku_file(uploaded_file, sheet_name=None):
     uploaded_file.seek(0)
     is_csv = uploaded_file.name.lower().endswith('.csv')
@@ -813,26 +824,80 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
         raw = pd.read_excel(uploaded_file, sheet_name=sheet_name, header=None)
 
     header_row = None
-    for idx in range(min(6, len(raw))):
+    for idx in range(min(10, len(raw))):
         vals = [str(v).strip().lower() for v in raw.iloc[idx].tolist()]
-        if 'articles' in vals and any(
-            ('vente' in v or 'hl' in v or 'col' in v or 'total' in v) for v in vals
-        ):
+        has_art = any(k in v for v in vals for k in ('articles', 'article', 'sku', 'libelle', 'produit', 'format'))
+        has_vol = any(k in v for v in vals for k in ('vente', 'hl', 'col', 'volume', 'vol', 'total'))
+        if has_art and has_vol:
             header_row = idx
             break
 
     if header_row is not None:
         headers = [str(v).strip() for v in raw.iloc[header_row].tolist()]
-        art_idx = next((i for i, h in enumerate(headers) if h.lower() == 'articles'), 0)
-        vol_idx = next(
-            (i for i, h in enumerate(headers) if i != art_idx and ('vente' in h.lower() or 'col' in h.lower() or 'hl' in h.lower() or 'total' in h.lower())),
-            1 if len(headers) > 1 else 0,
+        headers_l = [h.lower() for h in headers]
+
+        art_idx = _find_col_index(headers_l, ['articles', 'article', 'sku', 'libelle', 'produit'])
+        art_idx = 0 if art_idx is None else art_idx
+
+        vol_idx = _find_col_index(
+            headers_l,
+            ['vente', 'col', 'hl', 'volume', 'vol', 'total'],
+            exclude={art_idx},
         )
-        df_sku = raw.iloc[header_row + 1:, [art_idx, vol_idx]].copy()
-        df_sku.columns = ['Article', 'Volume_col']
+        vol_idx = (1 if len(headers) > 1 else 0) if vol_idx is None else vol_idx
+
+        a1_idx = _find_col_index(
+            headers_l,
+            ['a-1', 'n-1', '2025', 'prec', 'precedent', 'py', 'ly', 'vol a-1', 'vol n-1'],
+            exclude={art_idx, vol_idx},
+        )
+        yoy_idx = _find_col_index(
+            headers_l,
+            ['yoy', 'evo', 'evol', 'var', 'croissance'],
+            exclude={art_idx, vol_idx, a1_idx} if a1_idx is not None else {art_idx, vol_idx},
+        )
+        pvc_col_idx = _find_col_index(
+            headers_l,
+            ['pvc', 'prix', 'price', 'tarif'],
+            exclude={art_idx, vol_idx, a1_idx, yoy_idx},
+        )
+
+        selected_cols = [art_idx, vol_idx]
+        col_names = ['Article', 'Volume_col']
+        if a1_idx is not None:
+            selected_cols.append(a1_idx)
+            col_names.append('Volume_A1')
+        if yoy_idx is not None:
+            selected_cols.append(yoy_idx)
+            col_names.append('YoY_raw')
+        if pvc_col_idx is not None:
+            selected_cols.append(pvc_col_idx)
+            col_names.append('PVC_file')
+
+        df_sku = raw.iloc[header_row + 1:, selected_cols].copy()
+        df_sku.columns = col_names
         df_sku['Article'] = df_sku['Article'].astype(str).str.strip()
         df_sku['Volume_col'] = pd.to_numeric(df_sku['Volume_col'], errors='coerce')
         df_sku = df_sku.dropna(subset=['Volume_col'])
+
+        if 'Volume_A1' in df_sku.columns:
+            df_sku['Volume_A1'] = pd.to_numeric(df_sku['Volume_A1'], errors='coerce')
+        else:
+            df_sku['Volume_A1'] = np.nan
+
+        if 'YoY_raw' in df_sku.columns:
+            s_yoy = (
+                df_sku['YoY_raw'].astype(str)
+                .str.replace('%', '', regex=False)
+                .str.replace(',', '.', regex=False)
+                .str.strip()
+            )
+            yoy_num = pd.to_numeric(s_yoy, errors='coerce')
+            if not yoy_num.dropna().empty and yoy_num.dropna().abs().max() <= 1.5:
+                yoy_num = yoy_num * 100.0
+            df_sku['YoY_pct_file'] = yoy_num
+        else:
+            df_sku['YoY_pct_file'] = np.nan
 
         art_norm = df_sku['Article'].apply(_normalize)
         mask_noise = (
@@ -846,7 +911,7 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
         brand_patterns = _build_brand_patterns()
 
         segments, marques, pvcs = [], [], []
-        for art in df_sku['Article']:
+        for idx_r, art in enumerate(df_sku['Article']):
             norm_art = _normalize(art)
             vol_l = _extract_volume_l(art)
             emb_art = _detect_emballage(art)
@@ -873,6 +938,11 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
                                 matched_pvc = float(vol_matches.iloc[0]['PVC'])
             else:
                 matched_brand = 'Autre'
+
+            if matched_pvc is None and 'PVC_file' in df_sku.columns:
+                p_file = pd.to_numeric(df_sku.iloc[idx_r]['PVC_file'], errors='coerce')
+                if pd.notna(p_file) and p_file > 0:
+                    matched_pvc = float(p_file)
 
             segments.append(matched_seg)
             marques.append(matched_brand)
@@ -1509,9 +1579,9 @@ with tab4:
 # =============================================================================
 with tab5:
     st.markdown("##### 📈 Cumul Star — Graphe en escalier Volume (col) & Valeur CA (Ar)")
-    st.caption("Axe X : PVC (Ar) · Axe Y1 : Volume (% col, fixe Gauche → Droite) · Axe Y2 : Cumul CA (paramétrable)")
+    st.caption("Axe X : PVC (Ar) · Axe Y1 : Volume (% col, fixe Gauche → Droite) · Axe Y2 : Cumul CA · Étiquettes : Prix + % + YoY vs A-1")
     vol_file = st.file_uploader(
-        "Charger le fichier Volume / SKU (Excel ou CSV)",
+        "Charger le fichier Volume / SKU (ex. VOLUME OBPPC.xlsx ou CSV)",
         type=["xlsx", "xls", "csv"],
         key="vol_sku_uploader",
     )
@@ -1545,8 +1615,13 @@ with tab5:
                 df_v["Volume_col"] = pd.to_numeric(df_v["Volume_col"], errors="coerce")
                 df_v = df_v.dropna(subset=["PVC", "Volume_col"])
                 df_v["Valeur_CA"] = df_v["PVC"] * df_v["Volume_col"]
+                if "Volume_A1" in df_v.columns:
+                    df_v["Valeur_CA_A1"] = df_v["PVC"] * pd.to_numeric(df_v["Volume_A1"], errors="coerce")
+                else:
+                    df_v["Valeur_CA_A1"] = np.nan
             else:
                 cols = list(df_parsed.columns)
+                none_opt = ["(Aucune)"]
 
                 def _guess_col(keywords, fallback_idx=0):
                     for kw in keywords:
@@ -1555,7 +1630,7 @@ with tab5:
                                 return c
                     return cols[min(fallback_idx, len(cols) - 1)]
 
-                c1, c2, c3, c4 = st.columns(4)
+                c1, c2, c3, c4, c5 = st.columns(5)
                 col_seg = c1.selectbox(
                     "Colonne Segment", cols,
                     index=cols.index(_guess_col(["segment", "cat", "famille", "type"], 0)),
@@ -1576,13 +1651,27 @@ with tab5:
                     index=cols.index(_guess_col(["col", "volume", "vol", "qte", "quantite"], 0)),
                     key="vol_col_vol",
                 )
+                col_a1 = c5.selectbox(
+                    "Colonne Volume A-1 (optionnel)", none_opt + cols,
+                    index=0,
+                    key="vol_col_a1",
+                )
+                sku_col_guess = _guess_col(["article", "sku", "libelle", "produit", "format"], 0)
                 df_v = pd.DataFrame({
                     "Segment": df_parsed[col_seg].astype(str).str.strip(),
                     "Marque": df_parsed[col_marque].astype(str).str.strip(),
+                    "Article": df_parsed[sku_col_guess].astype(str).str.strip() if sku_col_guess in df_parsed.columns else df_parsed[col_marque].astype(str).str.strip(),
                     "PVC": pd.to_numeric(df_parsed[col_pvc], errors="coerce"),
                     "Volume_col": pd.to_numeric(df_parsed[col_vol], errors="coerce"),
                 }).dropna(subset=["PVC", "Volume_col"])
                 df_v["Valeur_CA"] = df_v["PVC"] * df_v["Volume_col"]
+                if col_a1 != "(Aucune)":
+                    df_v["Volume_A1"] = pd.to_numeric(df_parsed[col_a1], errors="coerce")
+                    df_v["Valeur_CA_A1"] = df_v["PVC"] * df_v["Volume_A1"]
+                else:
+                    df_v["Volume_A1"] = np.nan
+                    df_v["Valeur_CA_A1"] = np.nan
+                df_v["YoY_pct_file"] = np.nan
 
             if df_v.empty:
                 st.warning("Aucune ligne valide (PVC et Volume en col numériques) détectée dans le fichier.")
@@ -1605,12 +1694,15 @@ with tab5:
                     key="ca_cumul_dir_select",
                 )
 
-                lbl_c1, lbl_c2, lbl_c3, lbl_c4 = st.columns([1.1, 1.1, 1.2, 1.6])
+                lbl_c1, lbl_c2, lbl_c3, lbl_c4, lbl_c5 = st.columns([1.0, 1.0, 1.1, 1.1, 1.6])
                 show_vol_labels = lbl_c1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
                 show_ca_labels = lbl_c2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
-                highlight_cross = lbl_c3.checkbox("Mettre en évidence le croisement", value=True, key="highlight_cross")
-                min_step_pct = lbl_c4.slider(
-                    "Seuil d'affichage des étiquettes (% de variation)",
+                show_yoy = lbl_c3.checkbox("Inclure YoY vs A-1", value=True, key="show_yoy_labels")
+                force_all_prices = lbl_c4.checkbox("Tous les prix", value=True, key="force_all_prices")
+                highlight_cross = lbl_c5.checkbox("Mettre en évidence le croisement", value=True, key="highlight_cross")
+
+                min_step_pct = st.slider(
+                    "Seuil d'affichage (si 'Tous les prix' est décoché)",
                     min_value=0.0, max_value=15.0, value=3.0, step=0.5,
                     key="label_min_step_pct",
                 )
@@ -1622,7 +1714,13 @@ with tab5:
                 else:
                     agg_plot = (
                         df_plot.groupby("PVC", as_index=False)
-                        .agg(Volume_col=("Volume_col", "sum"), Valeur_CA=("Valeur_CA", "sum"))
+                        .agg(
+                            Volume_col=("Volume_col", "sum"),
+                            Valeur_CA=("Valeur_CA", "sum"),
+                            Volume_A1=("Volume_A1", "sum"),
+                            Valeur_CA_A1=("Valeur_CA_A1", "sum"),
+                            YoY_pct_file=("YoY_pct_file", "mean"),
+                        )
                         .sort_values("PVC", ascending=True)
                         .reset_index(drop=True)
                     )
@@ -1646,12 +1744,30 @@ with tab5:
                             agg_plot["Cumul_CA"] = cumul_ca_val
                             y2_label = "Cumul CA (Ar)"
 
+                        has_a1_vol = agg_plot["Volume_A1"].notna() & (agg_plot["Volume_A1"] > 0)
+                        agg_plot["YoY_Vol_pct"] = np.where(
+                            has_a1_vol,
+                            (agg_plot["Volume_col"] - agg_plot["Volume_A1"]) / agg_plot["Volume_A1"] * 100.0,
+                            agg_plot["YoY_pct_file"],
+                        )
+
+                        has_a1_ca = agg_plot["Valeur_CA_A1"].notna() & (agg_plot["Valeur_CA_A1"] > 0)
+                        agg_plot["YoY_CA_pct"] = np.where(
+                            has_a1_ca,
+                            (agg_plot["Valeur_CA"] - agg_plot["Valeur_CA_A1"]) / agg_plot["Valeur_CA_A1"] * 100.0,
+                            agg_plot["YoY_Vol_pct"],
+                        )
+
                         def _fmt_prix_court(p):
-                            p_int = int(round(p))
-                            return f"{p_int:,}".replace(",", " ")
+                            return f"{int(round(p)):,}".replace(",", " ")
+
+                        def _fmt_yoy(val):
+                            if pd.isna(val):
+                                return "YoY —"
+                            return f"YoY {val:+.1f}%"
 
                         plt.style.use("dark_background")
-                        fig, ax1 = plt.subplots(figsize=(12.8, 5.6))
+                        fig, ax1 = plt.subplots(figsize=(13.6, 6.2))
                         fig.patch.set_facecolor("#0B1718")
                         ax1.set_facecolor("#0B1718")
 
@@ -1686,7 +1802,6 @@ with tab5:
                                 )
                             )
 
-                        # Détection exacte du croisement sur les segments en escalier (where="post")
                         crossings = []
                         if ca_cumul_mode == "Pourcentage (%)" and len(x_vals) > 1:
                             for i in range(len(x_vals) - 1):
@@ -1701,58 +1816,81 @@ with tab5:
                                     y_mid = 0.5 * (y_vol[i + 1] + y_ca[i + 1])
                                     crossings.append((x1, y_mid))
 
-                        # Étiquettes Volume + Prix à côté du %
                         n_pts = len(agg_plot)
+
                         if show_vol_labels:
                             last_v = None
-                            for i, (xv, yv, dv) in enumerate(zip(x_vals, y_vol, agg_plot["Vol_pct"])):
+                            for i, (xv, yv, dv, yoy_v) in enumerate(
+                                zip(x_vals, y_vol, agg_plot["Vol_pct"], agg_plot["YoY_Vol_pct"])
+                            ):
                                 is_edge = i in (0, n_pts - 1)
-                                if is_edge or dv >= min_step_pct or (last_v is None or abs(yv - last_v) >= min_step_pct):
-                                    offset_y = -13 if yv > 93 else 7
-                                    lbl_vol = f"{yv:.0f}% · {_fmt_prix_court(xv)}"
+                                show_this = force_all_prices or is_edge or dv >= min_step_pct or (
+                                    last_v is None or abs(yv - last_v) >= min_step_pct
+                                )
+                                if show_this:
+                                    tier = (i % 3) - 1
+                                    if yv > 90:
+                                        offset_y = -18 - (i % 2) * 14
+                                    else:
+                                        offset_y = 10 + (tier + 1) * 13
+                                    parts = [f"{_fmt_prix_court(xv)} Ar", f"{yv:.0f}%"]
+                                    if show_yoy:
+                                        parts.append(_fmt_yoy(yoy_v))
+                                    lbl_vol = " · ".join(parts)
+                                    ax1.scatter([xv], [yv], s=26, color="#5EEAD4", zorder=5)
                                     ax1.annotate(
                                         lbl_vol,
                                         xy=(xv, yv),
                                         xytext=(0, offset_y),
                                         textcoords="offset points",
                                         ha="center", va="bottom" if offset_y > 0 else "top",
-                                        fontsize=7.2, fontweight="bold", color="#5EEAD4",
-                                        bbox=dict(boxstyle="round,pad=0.18", fc="#0B1718", ec="#5EEAD4", lw=0.4, alpha=0.88),
+                                        fontsize=6.8, fontweight="bold", color="#5EEAD4",
+                                        bbox=dict(boxstyle="round,pad=0.18", fc="#0B1718", ec="#5EEAD4", lw=0.45, alpha=0.92),
+                                        zorder=6,
                                     )
                                     last_v = yv
 
-                        # Étiquettes CA + Prix à côté du %
                         if show_ca_labels:
                             ca_max = float(np.max(np.abs(y_ca))) if len(y_ca) else 1.0
                             ca_max = ca_max if ca_max > 0 else 1.0
                             last_c = None
-                            for i, (xv, yc) in enumerate(zip(x_vals, y_ca)):
+                            for i, (xv, yc, yoy_c) in enumerate(
+                                zip(x_vals, y_ca, agg_plot["YoY_CA_pct"])
+                            ):
                                 rel_delta = 100.0 if last_c is None else abs(yc - last_c) / ca_max * 100.0
-                                is_edge = i in (0, n_pts - 1)
-                                if is_edge or rel_delta >= min_step_pct:
-                                    if ca_cumul_mode == "Pourcentage (%)":
-                                        lbl_ca = f"{yc:.0f}% · {_fmt_prix_court(xv)}"
+                                show_this = force_all_prices or (i in (0, n_pts - 1)) or rel_delta >= min_step_pct
+                                if show_this:
+                                    tier = (i % 3) - 1
+                                    if (yc / ca_max) > 0.88:
+                                        offset_y = -18 - (i % 2) * 14
                                     else:
-                                        ca_short = f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k"
-                                        lbl_ca = f"{ca_short} · {_fmt_prix_court(xv)}"
-                                    offset_y = -13 if (yc / ca_max) > 0.91 else 8
+                                        offset_y = 10 + (tier + 1) * 13
+                                    if ca_cumul_mode == "Pourcentage (%)":
+                                        pct_txt = f"{yc:.0f}%"
+                                    else:
+                                        pct_txt = f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k"
+                                    parts = [f"{_fmt_prix_court(xv)} Ar", pct_txt]
+                                    if show_yoy:
+                                        parts.append(_fmt_yoy(yoy_c))
+                                    lbl_ca = " · ".join(parts)
+                                    ax2.scatter([xv], [yc], s=26, color="#FBBF24", zorder=5)
                                     ax2.annotate(
                                         lbl_ca,
                                         xy=(xv, yc),
                                         xytext=(0, offset_y),
                                         textcoords="offset points",
                                         ha="center", va="bottom" if offset_y > 0 else "top",
-                                        fontsize=7.2, fontweight="bold", color="#FBBF24",
-                                        bbox=dict(boxstyle="round,pad=0.18", fc="#0B1718", ec="#FBBF24", lw=0.4, alpha=0.88),
+                                        fontsize=6.8, fontweight="bold", color="#FBBF24",
+                                        bbox=dict(boxstyle="round,pad=0.18", fc="#0B1718", ec="#FBBF24", lw=0.45, alpha=0.92),
+                                        zorder=6,
                                     )
                                     last_c = yc
 
-                        # Mise en évidence du croisement
                         if highlight_cross and crossings:
                             for idx_c, (xc, yc) in enumerate(crossings):
                                 ax1.axvline(xc, color="#FF4D4D", linestyle=":", linewidth=1.6, alpha=0.9)
-                                ax1.scatter([xc], [yc], s=180, facecolors="none", edgecolors="#FF4D4D", linewidths=2.2, zorder=6)
-                                ax1.scatter([xc], [yc], s=48, color="#FF4D4D", zorder=7)
+                                ax1.scatter([xc], [yc], s=180, facecolors="none", edgecolors="#FF4D4D", linewidths=2.2, zorder=7)
+                                ax1.scatter([xc], [yc], s=48, color="#FF4D4D", zorder=8)
                                 y_text = min(96.0, max(12.0, yc + (14.0 if idx_c % 2 == 0 else -18.0)))
                                 ax1.annotate(
                                     f"Croisement · {_fmt_prix_court(xc)} Ar ({yc:.0f}%)",
@@ -1763,12 +1901,12 @@ with tab5:
                                     fontsize=8.2, fontweight="bold", color="#FFFFFF",
                                     arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.4),
                                     bbox=dict(boxstyle="round,pad=0.32", fc="#2A0E12", ec="#FF4D4D", lw=1.2),
-                                    zorder=8,
+                                    zorder=9,
                                 )
 
-                        ax1.set_ylim(0, max(110, float(np.max(y_vol)) * 1.12))
+                        ax1.set_ylim(0, max(118, float(np.max(y_vol)) * 1.18))
                         if ca_cumul_mode == "Pourcentage (%)":
-                            ax2.set_ylim(0, max(110, float(np.max(y_ca)) * 1.12))
+                            ax2.set_ylim(0, max(118, float(np.max(y_ca)) * 1.18))
 
                         lines = step_line + ca_line
                         labels = [l.get_label() for l in lines]
@@ -1793,14 +1931,61 @@ with tab5:
                             )
                             st.info(f"🎯 Point(s) de croisement détecté(s) : {resume}")
 
+                        # Tableau 1 : Synthèse agrégée par PVC
+                        st.markdown("###### Synthèse par prix (PVC)")
                         st.dataframe(
                             agg_plot.rename(columns={
                                 "PVC": "PVC (Ar)",
                                 "Volume_col": "Volume (col)",
+                                "Volume_A1": "Volume A-1 (col)",
                                 "Valeur_CA": "Valeur CA (Ar)",
+                                "Valeur_CA_A1": "Valeur CA A-1 (Ar)",
                                 "Vol_pct": "Part Vol (%)",
                                 "Cumul_Vol_pct": "Cumul Vol (%)",
                                 "Cumul_CA": y2_label,
+                                "YoY_Vol_pct": "YoY Vol vs A-1 (%)",
+                                "YoY_CA_pct": "YoY CA vs A-1 (%)",
+                            }),
+                            width="stretch",
+                            hide_index=True,
+                        )
+
+                        # Tableau 2 : Liste des SKU rattachés à chaque prix
+                        st.markdown("###### SKU rattachés à chaque prix (PVC)")
+                        pvc_options = sorted(df_plot["PVC"].unique())
+                        sel_pvc_sku = st.multiselect(
+                            "Filtrer le tableau SKU par PVC (Ar)",
+                            options=pvc_options,
+                            default=pvc_options,
+                            format_func=lambda p: f"{_fmt_prix_court(p)} Ar",
+                            key="vol_sku_pvc_filter",
+                        )
+                        df_sku_pvc = (
+                            df_plot[df_plot["PVC"].isin(sel_pvc_sku)]
+                            .groupby(["PVC", "Segment", "Marque", "Article"], as_index=False)
+                            .agg(
+                                Volume_col=("Volume_col", "sum"),
+                                Valeur_CA=("Valeur_CA", "sum"),
+                                Volume_A1=("Volume_A1", "sum"),
+                            )
+                        )
+                        pvc_totals = df_sku_pvc.groupby("PVC")["Volume_col"].transform("sum").replace(0, np.nan)
+                        df_sku_pvc["Part_PVC_pct"] = df_sku_pvc["Volume_col"] / pvc_totals * 100.0
+                        df_sku_pvc["YoY_Vol_pct"] = np.where(
+                            df_sku_pvc["Volume_A1"].notna() & (df_sku_pvc["Volume_A1"] > 0),
+                            (df_sku_pvc["Volume_col"] - df_sku_pvc["Volume_A1"]) / df_sku_pvc["Volume_A1"] * 100.0,
+                            np.nan,
+                        )
+                        df_sku_pvc = df_sku_pvc.sort_values(["PVC", "Volume_col"], ascending=[False, False]).reset_index(drop=True)
+
+                        st.dataframe(
+                            df_sku_pvc.rename(columns={
+                                "PVC": "PVC (Ar)",
+                                "Volume_col": "Volume (col)",
+                                "Valeur_CA": "Valeur CA (Ar)",
+                                "Volume_A1": "Volume A-1 (col)",
+                                "Part_PVC_pct": "Part dans le prix (%)",
+                                "YoY_Vol_pct": "YoY Vol vs A-1 (%)",
                             }),
                             width="stretch",
                             hide_index=True,
