@@ -820,19 +820,26 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
 
     if header_row is not None:
         headers = [str(v).strip() for v in raw.iloc[header_row].tolist()]
-        df_sku = raw.iloc[header_row + 1:].copy()
-        df_sku.columns = headers
-        art_col = next((c for c in headers if c.lower() == 'articles'), headers[0])
-        vol_col = next(
-            (c for c in headers if c != art_col and ('vente' in c.lower() or 'hl' in c.lower())),
-            headers[1],
+        # Sélection par position (.iloc) pour éviter le Length mismatch si un en-tête est dupliqué
+        art_idx = next((i for i, h in enumerate(headers) if h.lower() == 'articles'), 0)
+        vol_idx = next(
+            (i for i, h in enumerate(headers) if i != art_idx and ('vente' in h.lower() or 'hl' in h.lower())),
+            1 if len(headers) > 1 else 0,
         )
-        df_sku = df_sku[[art_col, vol_col]].copy()
+        df_sku = raw.iloc[header_row + 1:, [art_idx, vol_idx]].copy()
         df_sku.columns = ['Article', 'Volume']
         df_sku['Article'] = df_sku['Article'].astype(str).str.strip()
         df_sku['Volume'] = pd.to_numeric(df_sku['Volume'], errors='coerce')
         df_sku = df_sku.dropna(subset=['Volume'])
-        df_sku = df_sku[df_sku['Article'] != ''].reset_index(drop=True)
+
+        # Exclusion des lignes récapitulatives et de pied de tableau
+        art_norm = df_sku['Article'].apply(_normalize)
+        mask_noise = (
+            (df_sku['Article'] == '')
+            | art_norm.isin({'NAN', 'TOTAL', 'TOTALGENERAL'})
+            | art_norm.str.startswith('FILTRESAPPLIQUES')
+        )
+        df_sku = df_sku[~mask_noise].reset_index(drop=True)
 
         catalog = _build_catalog_lookup()
         brand_patterns = _build_brand_patterns()
@@ -857,7 +864,6 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
                     if vol_l is not None:
                         vol_matches = sub_cat[(sub_cat['Vol'] - vol_l).abs() < 0.03]
                         if not vol_matches.empty:
-                            # Priorité : même volume ET même emballage
                             if emb_art is not None:
                                 emb_matches = vol_matches[vol_matches['Emb'] == emb_art]
                                 if not emb_matches.empty:
