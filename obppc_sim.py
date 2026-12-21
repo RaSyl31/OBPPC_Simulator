@@ -5,6 +5,7 @@ import re
 import base64
 from pathlib import Path
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 
 st.set_page_config(
     page_title="Simulateur OBPPC",
@@ -414,7 +415,6 @@ def _load_logo_b64(filename: str):
 
 @st.cache_data(show_spinner=False)
 def _load_star_logo_b64():
-    """Cherche STAR.png à la racine du script ou dans logos/STAR.png."""
     base = Path(__file__).resolve().parent
     for candidate in (base / "STAR.png", base / "logos" / "STAR.png", base / "logos" / "star.png"):
         if candidate.exists():
@@ -452,360 +452,84 @@ def brand_logo_html(marque):
 
 
 # =============================================================================
-# DONNÉES — BI
+# DONNÉES — BI / BG / EAUX / ENERGY
 # =============================================================================
 DATA_BI = [
-    {'marque': 'Beaufort', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'Beaufort 33CL VER', 'vol': 0.33,
-     'pvf': 4000, 'prop_pvf': 4500,
-     'pva': 2900, 'pv_ds': 3500, 'pvc': 4000,
-     'commentaire': 'PVC +500 / PVA +400'},
-    {'marque': 'Beaufort', 'role': 'Upscale (Super-Premium Niche)',
-     'format': 'Beaufort 33 CL CAN', 'vol': 0.33,
-     'pvf': 5000, 'prop_pvf': 5500,
-     'pva': 3800, 'pv_ds': 4600, 'pvc': 5000,
-     'commentaire': 'PVC Vs P/L Upscale & FRE'},
-    {'marque': 'Gold', 'role': 'Entry (Entrée de gamme)',
-     'format': 'Gold Blanche 33cl VER', 'vol': 0.33,
-     'pvf': 3500, 'prop_pvf': 3500,
-     'pva': 2580, 'pv_ds': 3100, 'pvc': 3500,
-     'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Entry (Entrée de gamme)',
-     'format': 'Gold 8 50 cl VER', 'vol': 0.50,
-     'pvf': 4500, 'prop_pvf': 4800,
-     'pva': 3200, 'pv_ds': 3900, 'pvc': 4500,
-     'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'Gold Blanche 50 cl VER', 'vol': 0.50,
-     'pvf': 4500, 'prop_pvf': 4800,
-     'pva': 3200, 'pv_ds': 3900, 'pvc': 4500,
-     'commentaire': 'PVC Vs PVF THB 65'},
-    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'Gold Blonde 50 cl VER', 'vol': 0.50,
-     'pvf': 4500, 'prop_pvf': 4800,
-     'pva': 3200, 'pv_ds': 3900, 'pvc': 4500,
-     'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'Gold Blonde 65 cl VER', 'vol': 0.65,
-     'pvf': 5000, 'prop_pvf': 5300,
-     'pva': 3600, 'pv_ds': 4320, 'pvc': 5000,
-     'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Upscale (Premium)',
-     'format': 'Gold 8 50 cl CAN', 'vol': 0.50,
-     'pvf': 6000, 'prop_pvf': 6500,
-     'pva': 4500, 'pv_ds': 5400, 'pvc': 6000,
-     'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Upscale (Premium)',
-     'format': 'Gold Blanche 50 cl CAN', 'vol': 0.50,
-     'pvf': 6000, 'prop_pvf': 6500,
-     'pva': 4500, 'pv_ds': 5400, 'pvc': 6000,
-     'commentaire': 'PVC Vs P/L Upscale & FRE'},
-    {'marque': 'Gold', 'role': 'Upscale (Premium)',
-     'format': 'Gold Blonde 50 cl CAN', 'vol': 0.50,
-     'pvf': 6000, 'prop_pvf': 6500,
-     'pva': 4500, 'pv_ds': 5400, 'pvc': 6000,
-     'commentaire': ''},
-    {'marque': 'THB', 'role': 'Entry (Entrée de gamme)',
-     'format': 'THB Pilsener 33 cl VER', 'vol': 0.33,
-     'pvf': 2500, 'prop_pvf': 2500,
-     'pva': 1900, 'pv_ds': 2280, 'pvc': 2500,
-     'commentaire': ''},
-    {'marque': 'THB', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'THB Pilsener 65 cl VER', 'vol': 0.65,
-     'pvf': 4500, 'prop_pvf': 4700,
-     'pva': 3250, 'pv_ds': 3900, 'pvc': 4500,
-     'commentaire': 'PVA Vs Marge PDV'},
-    {'marque': 'THB', 'role': 'Upscale (Premium)',
-     'format': 'THB Pilsener 50 cl CAN', 'vol': 0.50,
-     'pvf': 5000, 'prop_pvf': 5200,
-     'pva': 3800, 'pv_ds': 4560, 'pvc': 5000,
-     'commentaire': 'PVC +200 / PVA +300'},
-    {'marque': 'Queen', 'role': 'Entry (Entrée de gamme)',
-     'format': "Queen s 65 cl VER", 'vol': 0.65,
-     'pvf': 4000, 'prop_pvf': 4200,
-     'pva': 3000, 'pv_ds': 3600, 'pvc': 4000,
-     'commentaire': ''},
-    {'marque': 'Fresh', 'role': 'Entry (Entrée de gamme)',
-     'format': 'THB Fresh 33 cl VER', 'vol': 0.33,
-     'pvf': 2500, 'prop_pvf': 2500,
-     'pva': 1900, 'pv_ds': 2280, 'pvc': 2500,
-     'commentaire': ''},
-    {'marque': 'Fresh', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'THB Fresh 65 cl VER', 'vol': 0.65,
-     'pvf': 4000, 'prop_pvf': 4200,
-     'pva': 3000, 'pv_ds': 3600, 'pvc': 4000,
-     'commentaire': 'PVC Vs P/L Entry'},
-    {'marque': 'Fresh', 'role': 'Upscale (Premium)',
-     'format': 'FRESH 33 cl CAN', 'vol': 0.33,
-     'pvf': 3500, 'prop_pvf': 3500,
-     'pva': 2650, 'pv_ds': 3200, 'pvc': 3500,
-     'commentaire': 'Réduct° prix Vs Perf marque'},
+    {'marque': 'Beaufort', 'role': 'Frequency (Cœur de gamme)', 'format': 'Beaufort 33CL VER', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4500, 'pva': 2900, 'pv_ds': 3500, 'pvc': 4000, 'commentaire': 'PVC +500 / PVA +400'},
+    {'marque': 'Beaufort', 'role': 'Upscale (Super-Premium Niche)', 'format': 'Beaufort 33 CL CAN', 'vol': 0.33, 'pvf': 5000, 'prop_pvf': 5500, 'pva': 3800, 'pv_ds': 4600, 'pvc': 5000, 'commentaire': 'PVC Vs P/L Upscale & FRE'},
+    {'marque': 'Gold', 'role': 'Entry (Entrée de gamme)', 'format': 'Gold Blanche 33cl VER', 'vol': 0.33, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2580, 'pv_ds': 3100, 'pvc': 3500, 'commentaire': ''},
+    {'marque': 'Gold', 'role': 'Entry (Entrée de gamme)', 'format': 'Gold 8 50 cl VER', 'vol': 0.50, 'pvf': 4500, 'prop_pvf': 4800, 'pva': 3200, 'pv_ds': 3900, 'pvc': 4500, 'commentaire': ''},
+    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)', 'format': 'Gold Blanche 50 cl VER', 'vol': 0.50, 'pvf': 4500, 'prop_pvf': 4800, 'pva': 3200, 'pv_ds': 3900, 'pvc': 4500, 'commentaire': 'PVC Vs PVF THB 65'},
+    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)', 'format': 'Gold Blonde 50 cl VER', 'vol': 0.50, 'pvf': 4500, 'prop_pvf': 4800, 'pva': 3200, 'pv_ds': 3900, 'pvc': 4500, 'commentaire': ''},
+    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)', 'format': 'Gold Blonde 65 cl VER', 'vol': 0.65, 'pvf': 5000, 'prop_pvf': 5300, 'pva': 3600, 'pv_ds': 4320, 'pvc': 5000, 'commentaire': ''},
+    {'marque': 'Gold', 'role': 'Upscale (Premium)', 'format': 'Gold 8 50 cl CAN', 'vol': 0.50, 'pvf': 6000, 'prop_pvf': 6500, 'pva': 4500, 'pv_ds': 5400, 'pvc': 6000, 'commentaire': ''},
+    {'marque': 'Gold', 'role': 'Upscale (Premium)', 'format': 'Gold Blanche 50 cl CAN', 'vol': 0.50, 'pvf': 6000, 'prop_pvf': 6500, 'pva': 4500, 'pv_ds': 5400, 'pvc': 6000, 'commentaire': 'PVC Vs P/L Upscale & FRE'},
+    {'marque': 'Gold', 'role': 'Upscale (Premium)', 'format': 'Gold Blonde 50 cl CAN', 'vol': 0.50, 'pvf': 6000, 'prop_pvf': 6500, 'pva': 4500, 'pv_ds': 5400, 'pvc': 6000, 'commentaire': ''},
+    {'marque': 'THB', 'role': 'Entry (Entrée de gamme)', 'format': 'THB Pilsener 33 cl VER', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1900, 'pv_ds': 2280, 'pvc': 2500, 'commentaire': ''},
+    {'marque': 'THB', 'role': 'Frequency (Cœur de gamme)', 'format': 'THB Pilsener 65 cl VER', 'vol': 0.65, 'pvf': 4500, 'prop_pvf': 4700, 'pva': 3250, 'pv_ds': 3900, 'pvc': 4500, 'commentaire': 'PVA Vs Marge PDV'},
+    {'marque': 'THB', 'role': 'Upscale (Premium)', 'format': 'THB Pilsener 50 cl CAN', 'vol': 0.50, 'pvf': 5000, 'prop_pvf': 5200, 'pva': 3800, 'pv_ds': 4560, 'pvc': 5000, 'commentaire': 'PVC +200 / PVA +300'},
+    {'marque': 'Queen', 'role': 'Entry (Entrée de gamme)', 'format': "Queen s 65 cl VER", 'vol': 0.65, 'pvf': 4000, 'prop_pvf': 4200, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4000, 'commentaire': ''},
+    {'marque': 'Fresh', 'role': 'Entry (Entrée de gamme)', 'format': 'THB Fresh 33 cl VER', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1900, 'pv_ds': 2280, 'pvc': 2500, 'commentaire': ''},
+    {'marque': 'Fresh', 'role': 'Frequency (Cœur de gamme)', 'format': 'THB Fresh 65 cl VER', 'vol': 0.65, 'pvf': 4000, 'prop_pvf': 4200, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4000, 'commentaire': 'PVC Vs P/L Entry'},
+    {'marque': 'Fresh', 'role': 'Upscale (Premium)', 'format': 'FRESH 33 cl CAN', 'vol': 0.33, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2650, 'pv_ds': 3200, 'pvc': 3500, 'commentaire': 'Réduct° prix Vs Perf marque'},
 ]
 
-
-# =============================================================================
-# DONNÉES — BG
-# =============================================================================
 DATA_BG = [
-    {'marque': 'COCA', 'role': 'Entry (Entrée de gamme)',
-     'format': 'PET 35 (N°1 vente en col)', 'vol': 0.35,
-     'pvf': 1500, 'prop_pvf': 1500,
-     'pva': 1380, 'pv_ds': 1380, 'pvc': 1500,
-     'commentaire': ''},
-    {'marque': 'COCA', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'PET 50', 'vol': 0.50,
-     'pvf': 2000, 'prop_pvf': 2000,
-     'pva': 0, 'pv_ds': 0, 'pvc': 2000,
-     'commentaire': ''},
-    {'marque': 'COCA', 'role': 'Upscale (Premium)',
-     'format': 'CAN 33', 'vol': 0.33,
-     'pvf': 2500, 'prop_pvf': 2500,
-     'pva': 0, 'pv_ds': 0, 'pvc': 2500,
-     'commentaire': ''},
-    {'marque': 'COCA', 'role': 'Entry (Entrée de gamme)',
-     'format': 'PET 150', 'vol': 1.50,
-     'pvf': 5000, 'prop_pvf': 5000,
-     'pva': 4480, 'pv_ds': 4480, 'pvc': 5000,
-     'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)',
-     'format': 'PET 35', 'vol': 0.35,
-     'pvf': 1500, 'prop_pvf': 1500,
-     'pva': 1080, 'pv_ds': 1300, 'pvc': 1500,
-     'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'PET 50', 'vol': 0.50,
-     'pvf': 2000, 'prop_pvf': 2000,
-     'pva': 1465, 'pv_ds': 1758, 'pvc': 2000,
-     'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Upscale (Premium)',
-     'format': 'CAN 33', 'vol': 0.33,
-     'pvf': 2500, 'prop_pvf': 2500,
-     'pva': 1850, 'pv_ds': 2220, 'pvc': 2500,
-     'commentaire': 'PVA +150 / PVC inchangé'},
-    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)',
-     'format': 'VC 30', 'vol': 0.30,
-     'pvf': 1200, 'prop_pvf': 1200,
-     'pva': 875, 'pv_ds': 1050, 'pvc': 1200,
-     'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)',
-     'format': 'PET 150', 'vol': 1.50,
-     'pvf': 5000, 'prop_pvf': 5000,
-     'pva': 3650, 'pv_ds': 4380, 'pvc': 5000,
-     'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)',
-     'format': 'VC 100', 'vol': 1.00,
-     'pvf': 3000, 'prop_pvf': 3000,
-     'pva': 2180, 'pv_ds': 2616, 'pvc': 3000,
-     'commentaire': ''},
-    {'marque': 'FANTA', 'role': 'Entry (Entrée de gamme)',
-     'format': 'PET 35 (N°1 vente en col)', 'vol': 0.35,
-     'pvf': 1500, 'prop_pvf': 1500,
-     'pva': 1370, 'pv_ds': 1370, 'pvc': 1500,
-     'commentaire': ''},
-    {'marque': 'FANTA', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'PET 50', 'vol': 0.50,
-     'pvf': 2000, 'prop_pvf': 2000,
-     'pva': 0, 'pv_ds': 0, 'pvc': 2000,
-     'commentaire': ''},
-    {'marque': 'FANTA', 'role': 'Entry (Entrée de gamme)',
-     'format': 'PET 150', 'vol': 1.50,
-     'pvf': 5000, 'prop_pvf': 5000,
-     'pva': 4410, 'pv_ds': 4410, 'pvc': 5000,
-     'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)',
-     'format': 'PET 35', 'vol': 0.35,
-     'pvf': 1500, 'prop_pvf': 1500,
-     'pva': 1080, 'pv_ds': 1300, 'pvc': 1500,
-     'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'PET 50', 'vol': 0.50,
-     'pvf': 2000, 'prop_pvf': 2000,
-     'pva': 1465, 'pv_ds': 1758, 'pvc': 2000,
-     'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Upscale (Premium)',
-     'format': 'CAN 33', 'vol': 0.33,
-     'pvf': 2500, 'prop_pvf': 2500,
-     'pva': 1850, 'pv_ds': 2220, 'pvc': 2500,
-     'commentaire': 'PVA +150 / PVC inchangé'},
-    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)',
-     'format': 'VC 30', 'vol': 0.30,
-     'pvf': 1200, 'prop_pvf': 1200,
-     'pva': 875, 'pv_ds': 1050, 'pvc': 1200,
-     'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)',
-     'format': 'PET 150', 'vol': 1.50,
-     'pvf': 5000, 'prop_pvf': 5000,
-     'pva': 3650, 'pv_ds': 4380, 'pvc': 5000,
-     'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)',
-     'format': 'VC 100', 'vol': 1.00,
-     'pvf': 3000, 'prop_pvf': 3000,
-     'pva': 2180, 'pv_ds': 2616, 'pvc': 3000,
-     'commentaire': ''},
-    {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)',
-     'format': 'VC 30', 'vol': 0.30,
-     'pvf': 1200, 'prop_pvf': 1800,
-     'pva': 875, 'pv_ds': 1050, 'pvc': 1200,
-     'commentaire': ''},
-    {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)',
-     'format': 'VC 100', 'vol': 1.00,
-     'pvf': 3000, 'prop_pvf': 3500,
-     'pva': 2180, 'pv_ds': 2616, 'pvc': 3000,
-     'commentaire': ''},
+    {'marque': 'COCA', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35 (N°1 vente en col)', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1380, 'pv_ds': 1380, 'pvc': 1500, 'commentaire': ''},
+    {'marque': 'COCA', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 0, 'pv_ds': 0, 'pvc': 2000, 'commentaire': ''},
+    {'marque': 'COCA', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 0, 'pv_ds': 0, 'pvc': 2500, 'commentaire': ''},
+    {'marque': 'COCA', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 4480, 'pv_ds': 4480, 'pvc': 5000, 'commentaire': ''},
+    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1080, 'pv_ds': 1300, 'pvc': 1500, 'commentaire': ''},
+    {'marque': 'WOCO', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 1465, 'pv_ds': 1758, 'pvc': 2000, 'commentaire': ''},
+    {'marque': 'WOCO', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1850, 'pv_ds': 2220, 'pvc': 2500, 'commentaire': 'PVA +150 / PVC inchangé'},
+    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 1200, 'pva': 875, 'pv_ds': 1050, 'pvc': 1200, 'commentaire': ''},
+    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 3650, 'pv_ds': 4380, 'pvc': 5000, 'commentaire': ''},
+    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3000, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3000, 'commentaire': ''},
+    {'marque': 'FANTA', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35 (N°1 vente en col)', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1370, 'pv_ds': 1370, 'pvc': 1500, 'commentaire': ''},
+    {'marque': 'FANTA', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 0, 'pv_ds': 0, 'pvc': 2000, 'commentaire': ''},
+    {'marque': 'FANTA', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 4410, 'pv_ds': 4410, 'pvc': 5000, 'commentaire': ''},
+    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1080, 'pv_ds': 1300, 'pvc': 1500, 'commentaire': ''},
+    {'marque': 'CAPRICE', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 1465, 'pv_ds': 1758, 'pvc': 2000, 'commentaire': ''},
+    {'marque': 'CAPRICE', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1850, 'pv_ds': 2220, 'pvc': 2500, 'commentaire': 'PVA +150 / PVC inchangé'},
+    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 1200, 'pva': 875, 'pv_ds': 1050, 'pvc': 1200, 'commentaire': ''},
+    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 3650, 'pv_ds': 4380, 'pvc': 5000, 'commentaire': ''},
+    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3000, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3000, 'commentaire': ''},
+    {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 1800, 'pva': 875, 'pv_ds': 1050, 'pvc': 1200, 'commentaire': ''},
+    {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3500, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3000, 'commentaire': ''},
 ]
 
-
-# =============================================================================
-# DONNÉES — EAUX
-# =============================================================================
 DATA_EAUX = [
-    {'marque': 'Cristal', 'role': 'Entry (Entrée de gamme)',
-     'format': 'Cristal 30 cl VER', 'vol': 0.30,
-     'pvf': 1500, 'prop_pvf': 2000,
-     'pva': 1130, 'pv_ds': 1350, 'pvc': 1500,
-     'commentaire': ''},
-    {'marque': 'Cristal', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'Cristal 50 cl VER', 'vol': 0.50,
-     'pvf': 2200, 'prop_pvf': 3000,
-     'pva': 1600, 'pv_ds': 1752, 'pvc': 2200,
-     'commentaire': ''},
-    {'marque': 'Cristal', 'role': 'Upscale (Premium)',
-     'format': 'Cristal 100 cl VER', 'vol': 1.00,
-     'pvf': 3800, 'prop_pvf': 5000,
-     'pva': 2750, 'pv_ds': 3270, 'pvc': 3800,
-     'commentaire': ''},
-    {'marque': 'Cristal', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'Cristal 150 cl PET', 'vol': 1.50,
-     'pvf': 5500, 'prop_pvf': 6500,
-     'pva': 4265, 'pv_ds': 5080, 'pvc': 5500,
-     'commentaire': ''},
-    {'marque': 'RANOVISY', 'role': 'Entry (Entrée de gamme)',
-     'format': 'RANOVISY 33 PET', 'vol': 0.33,
-     'pvf': 1000, 'prop_pvf': 1000,
-     'pva': 570, 'pv_ds': 700, 'pvc': 1000,
-     'commentaire': ''},
-    {'marque': 'RANOVISY', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'RANOVISY 50 CL PET', 'vol': 0.50,
-     'pvf': 2300, 'prop_pvf': 2300,
-     'pva': 1800, 'pv_ds': 2000, 'pvc': 2300,
-     'commentaire': ''},
-    {'marque': 'RANOVISY', 'role': 'Upsize (Grand format)',
-     'format': 'RANOVISY 75 PET', 'vol': 0.75,
-     'pvf': 1800, 'prop_pvf': 1800,
-     'pva': 1260, 'pv_ds': 1700, 'pvc': 1800,
-     'commentaire': ''},
-    {'marque': 'VISY GASY', 'role': 'Entry (Entrée de gamme)',
-     'format': 'VISY GASY 60 PET', 'vol': 0.60,
-     'pvf': 2500, 'prop_pvf': 2500,
-     'pva': 1920, 'pv_ds': 2000, 'pvc': 2500,
-     'commentaire': ''},
-    {'marque': 'VISY GASY', 'role': 'Entry (Entrée de gamme)',
-     'format': 'VISY GASY 100 PET', 'vol': 1.00,
-     'pvf': 3000, 'prop_pvf': 3000,
-     'pva': 2640, 'pv_ds': 2750, 'pvc': 3000,
-     'commentaire': ''},
-    {'marque': 'Eau vive', 'role': 'Entry (Entrée de gamme)',
-     'format': 'Eau vive 50 cl PET', 'vol': 0.50,
-     'pvf': 1600, 'prop_pvf': 1600,
-     'pva': 1235, 'pv_ds': 1492, 'pvc': 1600,
-     'commentaire': ''},
-    {'marque': 'Eau vive', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'Eau vive 150 cl PET', 'vol': 1.50,
-     'pvf': 3300, 'prop_pvf': 3300,
-     'pva': 2465, 'pv_ds': 2979, 'pvc': 3300,
-     'commentaire': ''},
-    {'marque': 'Eau vive', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'Eau vive 50 cl VER', 'vol': 0.50,
-     'pvf': 2200, 'prop_pvf': 3000,
-     'pva': 1600, 'pv_ds': 1950, 'pvc': 2200,
-     'commentaire': ''},
-    {'marque': 'Cristalline', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'Cristalline 100 cl PET', 'vol': 1.00,
-     'pvf': 2100, 'prop_pvf': 2200,
-     'pva': 1550, 'pv_ds': 1876, 'pvc': 2100,
-     'commentaire': '+ 100 PVC / + 150 PVQ'},
-    {'marque': 'Cristalline', 'role': 'Upsize (Grand format)',
-     'format': 'Cristalline 200 cl PET', 'vol': 2.00,
-     'pvf': 3600, 'prop_pvf': 3800,
-     'pva': 2680, 'pv_ds': 3240, 'pvc': 3600,
-     'commentaire': ''},
-    {'marque': 'OLYMPIKO', 'role': 'Entry (Entrée de gamme)',
-     'format': 'OLYMPIKO 50', 'vol': 0.50,
-     'pvf': 1200, 'prop_pvf': 1200,
-     'pva': 0, 'pv_ds': 1090, 'pvc': 1200,
-     'commentaire': ''},
-    {'marque': 'OLYMPIKO', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'OLYMPIKO 100', 'vol': 1.00,
-     'pvf': 1900, 'prop_pvf': 1900,
-     'pva': 1050, 'pv_ds': 1300, 'pvc': 1900,
-     'commentaire': ''},
-    {'marque': 'OLYMPIKO', 'role': 'Upsize (Grand format)',
-     'format': 'OLYMPIKO 150', 'vol': 1.50,
-     'pvf': 2400, 'prop_pvf': 2400,
-     'pva': 1800, 'pv_ds': 2000, 'pvc': 2400,
-     'commentaire': ''},
-    {'marque': 'NATUR EAU', 'role': 'Entry (Entrée de gamme)',
-     'format': 'NATUR EAU 50', 'vol': 0.50,
-     'pvf': 1300, 'prop_pvf': 1300,
-     'pva': 1040, 'pv_ds': 1208, 'pvc': 1300,
-     'commentaire': ''},
-    {'marque': 'NATUR EAU', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'NATUR EAU 100', 'vol': 1.00,
-     'pvf': 1800, 'prop_pvf': 1800,
-     'pva': 1380, 'pv_ds': 1625, 'pvc': 1800,
-     'commentaire': ''},
-    {'marque': 'NATUR EAU', 'role': 'Upsize (Grand format)',
-     'format': 'NATUR EAU 150', 'vol': 1.50,
-     'pvf': 2500, 'prop_pvf': 2500,
-     'pva': 1850, 'pv_ds': 2250, 'pvc': 2500,
-     'commentaire': ''},
+    {'marque': 'Cristal', 'role': 'Entry (Entrée de gamme)', 'format': 'Cristal 30 cl VER', 'vol': 0.30, 'pvf': 1500, 'prop_pvf': 2000, 'pva': 1130, 'pv_ds': 1350, 'pvc': 1500, 'commentaire': ''},
+    {'marque': 'Cristal', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristal 50 cl VER', 'vol': 0.50, 'pvf': 2200, 'prop_pvf': 3000, 'pva': 1600, 'pv_ds': 1752, 'pvc': 2200, 'commentaire': ''},
+    {'marque': 'Cristal', 'role': 'Upscale (Premium)', 'format': 'Cristal 100 cl VER', 'vol': 1.00, 'pvf': 3800, 'prop_pvf': 5000, 'pva': 2750, 'pv_ds': 3270, 'pvc': 3800, 'commentaire': ''},
+    {'marque': 'Cristal', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristal 150 cl PET', 'vol': 1.50, 'pvf': 5500, 'prop_pvf': 6500, 'pva': 4265, 'pv_ds': 5080, 'pvc': 5500, 'commentaire': ''},
+    {'marque': 'RANOVISY', 'role': 'Entry (Entrée de gamme)', 'format': 'RANOVISY 33 PET', 'vol': 0.33, 'pvf': 1000, 'prop_pvf': 1000, 'pva': 570, 'pv_ds': 700, 'pvc': 1000, 'commentaire': ''},
+    {'marque': 'RANOVISY', 'role': 'Frequency (Cœur de gamme)', 'format': 'RANOVISY 50 CL PET', 'vol': 0.50, 'pvf': 2300, 'prop_pvf': 2300, 'pva': 1800, 'pv_ds': 2000, 'pvc': 2300, 'commentaire': ''},
+    {'marque': 'RANOVISY', 'role': 'Upsize (Grand format)', 'format': 'RANOVISY 75 PET', 'vol': 0.75, 'pvf': 1800, 'prop_pvf': 1800, 'pva': 1260, 'pv_ds': 1700, 'pvc': 1800, 'commentaire': ''},
+    {'marque': 'VISY GASY', 'role': 'Entry (Entrée de gamme)', 'format': 'VISY GASY 60 PET', 'vol': 0.60, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1920, 'pv_ds': 2000, 'pvc': 2500, 'commentaire': ''},
+    {'marque': 'VISY GASY', 'role': 'Entry (Entrée de gamme)', 'format': 'VISY GASY 100 PET', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3000, 'pva': 2640, 'pv_ds': 2750, 'pvc': 3000, 'commentaire': ''},
+    {'marque': 'Eau vive', 'role': 'Entry (Entrée de gamme)', 'format': 'Eau vive 50 cl PET', 'vol': 0.50, 'pvf': 1600, 'prop_pvf': 1600, 'pva': 1235, 'pv_ds': 1492, 'pvc': 1600, 'commentaire': ''},
+    {'marque': 'Eau vive', 'role': 'Frequency (Cœur de gamme)', 'format': 'Eau vive 150 cl PET', 'vol': 1.50, 'pvf': 3300, 'prop_pvf': 3300, 'pva': 2465, 'pv_ds': 2979, 'pvc': 3300, 'commentaire': ''},
+    {'marque': 'Eau vive', 'role': 'Frequency (Cœur de gamme)', 'format': 'Eau vive 50 cl VER', 'vol': 0.50, 'pvf': 2200, 'prop_pvf': 3000, 'pva': 1600, 'pv_ds': 1950, 'pvc': 2200, 'commentaire': ''},
+    {'marque': 'Cristalline', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristalline 100 cl PET', 'vol': 1.00, 'pvf': 2100, 'prop_pvf': 2200, 'pva': 1550, 'pv_ds': 1876, 'pvc': 2100, 'commentaire': '+ 100 PVC / + 150 PVQ'},
+    {'marque': 'Cristalline', 'role': 'Upsize (Grand format)', 'format': 'Cristalline 200 cl PET', 'vol': 2.00, 'pvf': 3600, 'prop_pvf': 3800, 'pva': 2680, 'pv_ds': 3240, 'pvc': 3600, 'commentaire': ''},
+    {'marque': 'OLYMPIKO', 'role': 'Entry (Entrée de gamme)', 'format': 'OLYMPIKO 50', 'vol': 0.50, 'pvf': 1200, 'prop_pvf': 1200, 'pva': 0, 'pv_ds': 1090, 'pvc': 1200, 'commentaire': ''},
+    {'marque': 'OLYMPIKO', 'role': 'Frequency (Cœur de gamme)', 'format': 'OLYMPIKO 100', 'vol': 1.00, 'pvf': 1900, 'prop_pvf': 1900, 'pva': 1050, 'pv_ds': 1300, 'pvc': 1900, 'commentaire': ''},
+    {'marque': 'OLYMPIKO', 'role': 'Upsize (Grand format)', 'format': 'OLYMPIKO 150', 'vol': 1.50, 'pvf': 2400, 'prop_pvf': 2400, 'pva': 1800, 'pv_ds': 2000, 'pvc': 2400, 'commentaire': ''},
+    {'marque': 'NATUR EAU', 'role': 'Entry (Entrée de gamme)', 'format': 'NATUR EAU 50', 'vol': 0.50, 'pvf': 1300, 'prop_pvf': 1300, 'pva': 1040, 'pv_ds': 1208, 'pvc': 1300, 'commentaire': ''},
+    {'marque': 'NATUR EAU', 'role': 'Frequency (Cœur de gamme)', 'format': 'NATUR EAU 100', 'vol': 1.00, 'pvf': 1800, 'prop_pvf': 1800, 'pva': 1380, 'pv_ds': 1625, 'pvc': 1800, 'commentaire': ''},
+    {'marque': 'NATUR EAU', 'role': 'Upsize (Grand format)', 'format': 'NATUR EAU 150', 'vol': 1.50, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1850, 'pv_ds': 2250, 'pvc': 2500, 'commentaire': ''},
 ]
 
-
-# =============================================================================
-# DONNÉES — ENERGY
-# =============================================================================
 DATA_ENERGY = [
-    {'marque': 'Red Bull', 'role': 'Upscale (Premium)',
-     'format': 'CAN 25', 'vol': 0.25,
-     'pvf': 9900, 'prop_pvf': 9900,
-     'pva': 0, 'pv_ds': 0, 'pvc': 9900,
-     'commentaire': 'Exclusivement moderne trade'},
-    {'marque': 'Monster', 'role': 'Upscale (Premium)',
-     'format': 'CAN 50', 'vol': 0.50,
-     'pvf': 9900, 'prop_pvf': 9900,
-     'pva': 0, 'pv_ds': 0, 'pvc': 9900,
-     'commentaire': 'Exclusivement moderne trade'},
-    {'marque': 'FOSA', 'role': 'Upscale (Premium)',
-     'format': 'CAN 50', 'vol': 0.50,
-     'pvf': 5000, 'prop_pvf': 5500,
-     'pva': 3830, 'pv_ds': 4596, 'pvc': 5000,
-     'commentaire': '414 PVA / 500 PVC'},
-    {'marque': 'XXL', 'role': 'Entry (Entrée de gamme)',
-     'format': 'VC 30', 'vol': 0.30,
-     'pvf': 2500, 'prop_pvf': 2500,
-     'pva': 1750, 'pv_ds': 2100, 'pvc': 2500,
-     'commentaire': ''},
-    {'marque': 'XXL', 'role': 'Frequency (Cœur de gamme)',
-     'format': 'PET 35', 'vol': 0.35,
-     'pvf': 3500, 'prop_pvf': 3500,
-     'pva': 2600, 'pv_ds': 3120, 'pvc': 3500,
-     'commentaire': 'Réduction PET : -500Ar / Soit augmenter la FOSA à 7000Ar Vs Index P/L 140'},
-    {'marque': 'XXL', 'role': 'Upscale (Premium)',
-     'format': 'CAN 33', 'vol': 0.33,
-     'pvf': 4000, 'prop_pvf': 4000,
-     'pva': 3000, 'pv_ds': 3600, 'pvc': 4000,
-     'commentaire': 'Réduction PET : -500Ar / Soit augmenter la CAN Vs index P/L 140'},
-    {'marque': 'DYNAMIC', 'role': 'Upscale (Premium)',
-     'format': 'CAN 25', 'vol': 0.25,
-     'pvf': 3500, 'prop_pvf': 3500,
-     'pva': 3000, 'pv_ds': 3000, 'pvc': 3500,
-     'commentaire': ''},
-    {'marque': 'BOOST VITALITY', 'role': 'Upscale (Premium)',
-     'format': 'CAN 33', 'vol': 0.33,
-     'pvf': 4000, 'prop_pvf': 4000,
-     'pva': 3335, 'pv_ds': 3335, 'pvc': 4000,
-     'commentaire': ''},
+    {'marque': 'Red Bull', 'role': 'Upscale (Premium)', 'format': 'CAN 25', 'vol': 0.25, 'pvf': 9900, 'prop_pvf': 9900, 'pva': 0, 'pv_ds': 0, 'pvc': 9900, 'commentaire': 'Exclusivement moderne trade'},
+    {'marque': 'Monster', 'role': 'Upscale (Premium)', 'format': 'CAN 50', 'vol': 0.50, 'pvf': 9900, 'prop_pvf': 9900, 'pva': 0, 'pv_ds': 0, 'pvc': 9900, 'commentaire': 'Exclusivement moderne trade'},
+    {'marque': 'FOSA', 'role': 'Upscale (Premium)', 'format': 'CAN 50', 'vol': 0.50, 'pvf': 5000, 'prop_pvf': 5500, 'pva': 3830, 'pv_ds': 4596, 'pvc': 5000, 'commentaire': '414 PVA / 500 PVC'},
+    {'marque': 'XXL', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1750, 'pv_ds': 2100, 'pvc': 2500, 'commentaire': ''},
+    {'marque': 'XXL', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 35', 'vol': 0.35, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2600, 'pv_ds': 3120, 'pvc': 3500, 'commentaire': 'Réduction PET : -500Ar / Soit augmenter la FOSA à 7000Ar Vs Index P/L 140'},
+    {'marque': 'XXL', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4000, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4000, 'commentaire': 'Réduction PET : -500Ar / Soit augmenter la CAN Vs index P/L 140'},
+    {'marque': 'DYNAMIC', 'role': 'Upscale (Premium)', 'format': 'CAN 25', 'vol': 0.25, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 3000, 'pv_ds': 3000, 'pvc': 3500, 'commentaire': ''},
+    {'marque': 'BOOST VITALITY', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4000, 'pva': 3335, 'pv_ds': 3335, 'pvc': 4000, 'commentaire': ''},
 ]
 
 
@@ -866,8 +590,7 @@ ROLE_COLORS = {
     'Upscale (Premium)': '#bc8cff',
     'Upscale (Super-Premium Niche)': '#a855f7',
 }
-ROLE_TARGET = {'Entry': '101–110', 'Frequency': '100',
-               'Upsize': '90–99', 'Upscale': '≥ 111'}
+ROLE_TARGET = {'Entry': '101–110', 'Frequency': '100', 'Upsize': '90–99', 'Upscale': '≥ 111'}
 
 
 def role_simple(r):
@@ -929,11 +652,7 @@ def _detect_emballage(format_str):
 
 def _normalize(s):
     s = str(s).upper().strip()
-    s = (s.replace(' ', '')
-          .replace("'", '')
-          .replace('’', '')
-          .replace('-', '')
-          .replace('_', ''))
+    s = (s.replace(' ', '').replace("'", '').replace('’', '').replace('-', '').replace('_', ''))
     accents = {
         'É': 'E', 'È': 'E', 'Ê': 'E', 'Ë': 'E',
         'À': 'A', 'Â': 'A', 'Ä': 'A',
@@ -979,15 +698,120 @@ def compute(df, cfg):
     d['marge_pdv_2027_pct'] = d['marge_pdv_2027'] / d['pv_ds_2027'].replace(0, pd.NA)
 
     d['role_simple'] = d['role'].apply(role_simple)
-    d['statut'] = d.apply(
-        lambda r: status_from_idx(r['idx_pl'], r['role_simple']), axis=1)
+    d['statut'] = d.apply(lambda r: status_from_idx(r['idx_pl'], r['role_simple']), axis=1)
 
     if cfg['star_brands'] is None:
         d['type'] = 'STAR'
     else:
-        d['type'] = d['marque'].apply(
-            lambda m: 'STAR' if m in cfg['star_brands'] else 'Concurrent')
+        d['type'] = d['marque'].apply(lambda m: 'STAR' if m in cfg['star_brands'] else 'Concurrent')
     return d
+
+
+# =============================================================================
+# CATALOGUE GLOBAL POUR ENRICHIR LE FICHIER VOLUME/SKU
+# =============================================================================
+@st.cache_data(show_spinner=False)
+def _build_catalog_lookup():
+    rows = []
+    for seg_key, seg_cfg in CATEGORIES.items():
+        for item in seg_cfg['data']:
+            rows.append({
+                'Segment': seg_key,
+                'Marque': item['marque'],
+                'Format': item['format'],
+                'Vol': float(item['vol']),
+                'PVC': float(item['pvc']),
+                'norm_brand': _normalize(item['marque']),
+                'norm_fmt': _normalize(item['format']),
+            })
+    return pd.DataFrame(rows)
+
+
+def _parse_volume_sku_file(uploaded_file, sheet_name=None):
+    if uploaded_file.name.lower().endswith('.csv'):
+        raw = pd.read_csv(uploaded_file)
+    else:
+        raw = pd.read_excel(uploaded_file, sheet_name=sheet_name, header=None)
+
+    # Cas spécifique du fichier "Volume à date 2026.xlsx" où la ligne 0 contient "Articles" / "Vente hl direct"
+    header_row = None
+    for idx in range(min(5, len(raw))):
+        vals = [str(v).strip().lower() for v in raw.iloc[idx].tolist()]
+        if 'articles' in vals and any('vente' in v or 'hl' in v for v in vals):
+            header_row = idx
+            break
+
+    if header_row is not None:
+        headers = [str(v).strip() for v in raw.iloc[header_row].tolist()]
+        df_sku = raw.iloc[header_row + 1:].copy()
+        df_sku.columns = headers
+        art_col = headers[0]
+        vol_col = next((c for c in headers[1:] if 'vente' in c.lower() or 'hl' in c.lower()), headers[1])
+        df_sku = df_sku[[art_col, vol_col]].copy()
+        df_sku.columns = ['Article', 'Volume']
+        df_sku['Article'] = df_sku['Article'].astype(str).str.strip()
+        df_sku['Volume'] = pd.to_numeric(df_sku['Volume'], errors='coerce')
+        df_sku = df_sku.dropna(subset=['Volume'])
+        df_sku = df_sku[df_sku['Article'] != '']
+
+        catalog = _build_catalog_lookup()
+        alias_brands = {
+            'BOOSTER': ('ENERGY', 'BOOST VITALITY'),
+            'QUEENS': ('BI', 'Queen'),
+            'QUEEN': ('BI', 'Queen'),
+            'WORLD COLA': ('BG', 'WOCO'),
+            'COCA COLA': ('BG', 'COCA'),
+            'NATUR EAU': ('EAUX', 'NATUR EAU'),
+            'NATUR\'EAU': ('EAUX', 'NATUR EAU'),
+            'RANO VISY': ('EAUX', 'RANOVISY'),
+        }
+
+        segments, marques, pvcs = [], [], []
+        for art in df_sku['Article']:
+            norm_art = _normalize(art)
+            matched_seg, matched_brand, matched_pvc = 'AUTRE', 'Autre', None
+
+            # 1) Correspondance directe marque + volume/format
+            vol_match = re.search(r'(\d+)\s*(?:CL|L)', art.upper())
+            vol_l = None
+            if vol_match:
+                num = float(vol_match.group(1))
+                vol_l = num / 100.0 if 'CL' in vol_match.group(0).upper() else num
+
+            best_row = None
+            for _, c_row in catalog.iterrows():
+                if c_row['norm_brand'] in norm_art:
+                    if vol_l is not None and abs(c_row['Vol'] - vol_l) < 0.03:
+                        best_row = c_row
+                        break
+                    if best_row is None:
+                        best_row = c_row
+
+            if best_row is not None:
+                matched_seg = best_row['Segment']
+                matched_brand = best_row['Marque']
+                matched_pvc = best_row['PVC']
+            else:
+                for alias, (seg, br) in alias_brands.items():
+                    if _normalize(alias) in norm_art:
+                        matched_seg, matched_brand = seg, br
+                        sub_c = catalog[catalog['Marque'] == br]
+                        if not sub_c.empty:
+                            matched_pvc = float(sub_c['PVC'].median())
+                        break
+
+            segments.append(matched_seg)
+            marques.append(matched_brand)
+            pvcs.append(matched_pvc)
+
+        df_sku['Segment'] = segments
+        df_sku['Marque'] = marques
+        df_sku['PVC'] = pvcs
+        return df_sku, True
+
+    # Fichier tabulaire classique
+    df_classic = pd.read_excel(uploaded_file, sheet_name=sheet_name) if not uploaded_file.name.lower().endswith('.csv') else raw
+    return df_classic, False
 
 
 # =============================================================================
@@ -1001,7 +825,7 @@ if 'commentaires' not in st.session_state:
 
 
 # =============================================================================
-# SIDEBAR (Sans logo pour correspondre à l'image 1)
+# SIDEBAR
 # =============================================================================
 with st.sidebar:
     st.markdown("### Simulateur OBPPC")
@@ -1057,7 +881,7 @@ with st.sidebar:
 
 
 # =============================================================================
-# HEADER (Modèle Image 1 : titre blanc gras + logo STAR transparent)
+# HEADER
 # =============================================================================
 st.markdown(
     f"""
@@ -1104,33 +928,14 @@ st.markdown(
     '</div>',
     unsafe_allow_html=True)
 
-
 MAPPING_MARQUE = {
-    'WOCO': 'WORLD COLA',
-    'COCA': 'COCA COLA',
-    'FANTA': 'FANTA',
-    'CAPRICE': 'CAPRICE',
-    'TONIC': 'TONIC',
-    'CRISTAL': 'CRISTAL',
-    'CRISTALLINE': 'CRISTALLINE',
-    'EAU VIVE': 'EAU VIVE',
-    'RANOVISY': 'RANO VISY',
-    'VISY GASY': 'VISY GASY',
-    'OLYMPIKO': 'OLYMPIKO',
-    'NATUR EAU': "NATUR'EAU",
-    'BEAUFORT': 'BEAUFORT',
-    'GOLD': 'GOLD',
-    'THB': 'THB',
-    'QUEEN': 'QUEENS',
-    'FRESH': 'FRESH',
-    'XXL': 'XXL',
-    'FOSA': 'FOSA',
-    'BOOST VITALITY': 'BOOST',
-    'DYNAMIC': 'DYNAMIC',
-    'RED BULL': 'RED BULL',
-    'MONSTER': 'MONSTER',
+    'WOCO': 'WORLD COLA', 'COCA': 'COCA COLA', 'FANTA': 'FANTA', 'CAPRICE': 'CAPRICE',
+    'TONIC': 'TONIC', 'CRISTAL': 'CRISTAL', 'CRISTALLINE': 'CRISTALLINE', 'EAU VIVE': 'EAU VIVE',
+    'RANOVISY': 'RANO VISY', 'VISY GASY': 'VISY GASY', 'OLYMPIKO': 'OLYMPIKO', 'NATUR EAU': "NATUR'EAU",
+    'BEAUFORT': 'BEAUFORT', 'GOLD': 'GOLD', 'THB': 'THB', 'QUEEN': 'QUEENS', 'FRESH': 'FRESH',
+    'XXL': 'XXL', 'FOSA': 'FOSA', 'BOOST VITALITY': 'BOOST', 'DYNAMIC': 'DYNAMIC',
+    'RED BULL': 'RED BULL', 'MONSTER': 'MONSTER',
 }
-
 
 pap_tab1, pap_tab2 = st.tabs(["📥 Importer CR PANEL (Excel)", "✏️ Saisie manuelle"])
 
@@ -1138,13 +943,11 @@ with pap_tab1:
     uploaded = st.file_uploader(
         "Charger le fichier CR PANEL (Excel)",
         type=['xlsx', 'xls'],
-        help="Feuille 'Saisie' avec colonnes : Nom Produit, "
-             "Format (en cl), Emballage, Prix de vente")
+        help="Feuille 'Saisie' avec colonnes : Nom Produit, Format (en cl), Emballage, Prix de vente")
 
     if uploaded is not None:
         try:
             df_cr = pd.read_excel(uploaded, sheet_name='Saisie')
-
             required_cols = ['Nom Produit', 'Format (en cl)', 'Emballage', 'Prix de vente']
             missing = [c for c in required_cols if c not in df_cr.columns]
             if missing:
@@ -1152,75 +955,52 @@ with pap_tab1:
             else:
                 df_cr = df_cr[required_cols].copy()
                 df_cr.columns = ['nom_produit', 'format_cl', 'emballage', 'prix_vente']
-
-                df_cr['nom_produit'] = (
-                    df_cr['nom_produit'].astype(str).str.upper().str.strip()
-                )
-                df_cr['emballage'] = (
-                    df_cr['emballage'].astype(str).str.upper().str.strip()
-                )
+                df_cr['nom_produit'] = df_cr['nom_produit'].astype(str).str.upper().str.strip()
+                df_cr['emballage'] = df_cr['emballage'].astype(str).str.upper().str.strip()
                 df_cr['format_cl'] = pd.to_numeric(df_cr['format_cl'], errors='coerce')
                 df_cr['prix_vente'] = pd.to_numeric(df_cr['prix_vente'], errors='coerce')
                 df_cr = df_cr.dropna(subset=['format_cl', 'prix_vente'])
-
                 df_cr['nom_norm'] = df_cr['nom_produit'].apply(_normalize)
 
-                pap_max_dict = {}
-                non_trouves = []
-
+                pap_max_dict, non_trouves = {}, []
                 for _, row in df.iterrows():
                     marque_obppc = str(row['marque']).upper().strip()
                     format_obppc = row['format']
-                    vol_obppc = float(row['vol'])
-                    vol_cl = round(vol_obppc * 100)
-
+                    vol_cl = round(float(row['vol']) * 100)
                     emb_obppc = _detect_emballage(format_obppc)
+                    nom_cr_norm = _normalize(MAPPING_MARQUE.get(marque_obppc, marque_obppc))
 
-                    nom_cr = MAPPING_MARQUE.get(marque_obppc, marque_obppc)
-                    nom_cr_norm = _normalize(nom_cr)
-
-                    mask = df_cr['nom_norm'].str.contains(
-                        re.escape(nom_cr_norm), case=False, na=False
-                    ) & (df_cr['format_cl'] == vol_cl)
-
+                    mask = df_cr['nom_norm'].str.contains(re.escape(nom_cr_norm), case=False, na=False) & (df_cr['format_cl'] == vol_cl)
                     if emb_obppc:
                         mask &= (df_cr['emballage'] == emb_obppc)
 
                     match = df_cr[mask]
                     if not match.empty:
-                        pap_max = float(match['prix_vente'].max())
-                        pap_max_dict[(row['marque'], format_obppc)] = pap_max
+                        pap_max_dict[(row['marque'], format_obppc)] = float(match['prix_vente'].max())
                     else:
                         non_trouves.append(f"{row['marque']} | {format_obppc}")
 
                 st.session_state.pap_max_data = pap_max_dict
-
                 if pap_max_dict:
                     st.success(f"✅ {len(pap_max_dict)} PAP max trouvés dans le CR PANEL.")
                 else:
                     st.warning("Aucun PAP max trouvé. Vérifie les correspondances.")
-
                 if non_trouves:
                     with st.expander(f"⚠️ {len(non_trouves)} SKU sans correspondance"):
                         for s in non_trouves:
                             st.text(s)
-
         except Exception as e:
             st.error(f"Erreur de lecture du fichier Excel : {e}")
 
 with pap_tab2:
     st.caption("Saisissez les PAP max directement. Le PAP min est égal au PVC.")
-    pap_edit_rows = []
-    for _, row in df.iterrows():
-        key = (row['marque'], row['format'])
-        current_max = st.session_state.pap_max_data.get(key, 0)
-        pap_edit_rows.append({
-            'marque': row['marque'],
-            'format': row['format'],
-            'pvc': row['pvc'],
-            'pap_min': row['pvc'],
-            'pap_max': int(current_max) if pd.notna(current_max) else 0,
-        })
+    pap_edit_rows = [{
+        'marque': row['marque'],
+        'format': row['format'],
+        'pvc': row['pvc'],
+        'pap_min': row['pvc'],
+        'pap_max': int(st.session_state.pap_max_data.get((row['marque'], row['format']), 0) or 0),
+    } for _, row in df.iterrows()]
     pap_edit_df = pd.DataFrame(pap_edit_rows)
 
     pap_edited = st.data_editor(
@@ -1229,10 +1009,8 @@ with pap_tab2:
             'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
             'format': st.column_config.TextColumn("Format", disabled=True, width=220),
             'pvc': st.column_config.NumberColumn("PVC", disabled=True, format="%d", width=100),
-            'pap_min': st.column_config.NumberColumn("PAP min (=PVC)", disabled=True,
-                                                     format="%d", width=120),
-            'pap_max': st.column_config.NumberColumn("PAP max (Ar)", min_value=0, step=50,
-                                                     format="%d", width=130),
+            'pap_min': st.column_config.NumberColumn("PAP min (=PVC)", disabled=True, format="%d", width=120),
+            'pap_max': st.column_config.NumberColumn("PAP max (Ar)", min_value=0, step=50, format="%d", width=130),
         },
         hide_index=True,
         use_container_width=True,
@@ -1240,10 +1018,8 @@ with pap_tab2:
         height=min(400, 80 + 36 * len(pap_edit_df)),
         key=f"pap_editor_{cat_key}",
     )
-
     for _, r in pap_edited.iterrows():
-        key = (r['marque'], r['format'])
-        st.session_state.pap_max_data[key] = float(r['pap_max'])
+        st.session_state.pap_max_data[(r['marque'], r['format'])] = float(r['pap_max'])
 
 
 # =============================================================================
@@ -1256,16 +1032,11 @@ with st.expander("✏️ Éditer les prix", expanded=False):
         column_config={
             'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
             'format': st.column_config.TextColumn("Format", disabled=True, width=220),
-            'pvf': st.column_config.NumberColumn("PVF 2026", disabled=True,
-                                                 format="%d", width=100),
-            'prop_pvf': st.column_config.NumberColumn("PVF 2027", min_value=0, step=100,
-                                                      format="%d", width=110),
-            'pva': st.column_config.NumberColumn("PVA HT", min_value=0, step=10,
-                                                 format="%d", width=90),
-            'pv_ds': st.column_config.NumberColumn("PV DS HT", min_value=0, step=10,
-                                                   format="%d", width=90),
-            'pvc': st.column_config.NumberColumn("PVC", min_value=0, step=10,
-                                                 format="%d", width=90),
+            'pvf': st.column_config.NumberColumn("PVF 2026", disabled=True, format="%d", width=100),
+            'prop_pvf': st.column_config.NumberColumn("PVF 2027", min_value=0, step=100, format="%d", width=110),
+            'pva': st.column_config.NumberColumn("PVA HT", min_value=0, step=10, format="%d", width=90),
+            'pv_ds': st.column_config.NumberColumn("PV DS HT", min_value=0, step=10, format="%d", width=90),
+            'pvc': st.column_config.NumberColumn("PVC", min_value=0, step=10, format="%d", width=90),
         },
         hide_index=True,
         use_container_width=True,
@@ -1277,24 +1048,13 @@ with st.expander("✏️ Éditer les prix", expanded=False):
         edited[col] = df[col].reset_index(drop=True).values
 
 d = compute(edited, cfg)
-
-# Réinjection PAP
 d['pap_min'] = d['pvc']
-d['pap_max'] = d.apply(
-    lambda r: st.session_state.pap_max_data.get(
-        (r['marque'], r['format']), 0
-    ), axis=1)
-
+d['pap_max'] = d.apply(lambda r: st.session_state.pap_max_data.get((r['marque'], r['format']), 0), axis=1)
 d['marge_pdv_pap_min'] = d['pap_min'] - d['pvc']
 d['marge_pdv_pap_min_pct'] = d['marge_pdv_pap_min'] / d['pvc'].replace(0, pd.NA)
 d['marge_pdv_pap_max'] = d['pap_max'] - d['pvc']
 d['marge_pdv_pap_max_pct'] = d['marge_pdv_pap_max'] / d['pvc'].replace(0, pd.NA)
-
-# Réinjection commentaires édités
-d['commentaire'] = d.apply(
-    lambda r: st.session_state.commentaires.get(
-        (r['marque'], r['format']), r.get('commentaire', '')
-    ), axis=1)
+d['commentaire'] = d.apply(lambda r: st.session_state.commentaires.get((r['marque'], r['format']), r.get('commentaire', '')), axis=1)
 
 
 # =============================================================================
@@ -1312,59 +1072,40 @@ if cfg['has_competitors']:
     <div class="kpi-band">
         <div class="kpi-tile"><div class="lab">SKU STAR</div><div class="val">{n_star}</div></div>
         <div class="kpi-tile"><div class="lab">SKU Concurrents</div><div class="val">{n_comp}</div></div>
-        <div class="kpi-tile"><div class="lab">Conformes</div>
-            <div class="val" style="color:{'#34D399' if taux>=70 else '#d29922' if taux>=40 else '#F87171'};">
-                {n_ok}/{n_total}</div></div>
-        <div class="kpi-tile"><div class="lab">Hausse moyenne</div>
-            <div class="val">{d['hausse_pct'].mean()*100:+.1f}%</div></div>
-        <div class="kpi-tile"><div class="lab">PAP renseignés</div>
-            <div class="val">{n_pap}/{n_total}</div></div>
+        <div class="kpi-tile"><div class="lab">Conformes</div><div class="val" style="color:{'#34D399' if taux>=70 else '#d29922' if taux>=40 else '#F87171'};">{n_ok}/{n_total}</div></div>
+        <div class="kpi-tile"><div class="lab">Hausse moyenne</div><div class="val">{d['hausse_pct'].mean()*100:+.1f}%</div></div>
+        <div class="kpi-tile"><div class="lab">PAP renseignés</div><div class="val">{n_pap}/{n_total}</div></div>
     </div>
     """
 else:
     kpi_html = f"""
     <div class="kpi-band">
         <div class="kpi-tile"><div class="lab">Références</div><div class="val">{n_total}</div></div>
-        <div class="kpi-tile"><div class="lab">Conformes</div>
-            <div class="val" style="color:{'#34D399' if taux>=70 else '#d29922' if taux>=40 else '#F87171'};">
-                {n_ok}/{n_total}</div></div>
-        <div class="kpi-tile"><div class="lab">Hausse moyenne</div>
-            <div class="val">{d['hausse_pct'].mean()*100:+.1f}%</div></div>
-        <div class="kpi-tile"><div class="lab">Marge DS moy.</div>
-            <div class="val">{d['marge_ds_pct'].mean()*100:.1f}%</div></div>
-        <div class="kpi-tile"><div class="lab">PAP renseignés</div>
-            <div class="val">{n_pap}/{n_total}</div></div>
+        <div class="kpi-tile"><div class="lab">Conformes</div><div class="val" style="color:{'#34D399' if taux>=70 else '#d29922' if taux>=40 else '#F87171'};">{n_ok}/{n_total}</div></div>
+        <div class="kpi-tile"><div class="lab">Hausse moyenne</div><div class="val">{d['hausse_pct'].mean()*100:+.1f}%</div></div>
+        <div class="kpi-tile"><div class="lab">Marge DS moy.</div><div class="val">{d['marge_ds_pct'].mean()*100:.1f}%</div></div>
+        <div class="kpi-tile"><div class="lab">PAP renseignés</div><div class="val">{n_pap}/{n_total}</div></div>
     </div>
     """
 st.markdown(kpi_html, unsafe_allow_html=True)
 
 
 # =============================================================================
-# TABLEAU PRINCIPAL (vue d'ensemble HTML)
+# TABLEAU PRINCIPAL
 # =============================================================================
 st.markdown("### Vue d'ensemble")
 
 html = ['<table class="obppc"><thead><tr>',
-        '<th class="left">Marque</th>',
-        '<th class="left">Rôle</th>',
-        '<th class="left">Format</th>',
-        '<th>Vol (L)</th>',
-        '<th>PVF 2026</th>',
-        '<th>P/L 2026</th>',
-        '<th>Index P/L</th>',
-        '<th>PVF 2027</th>',
-        '<th>Hausse</th>',
-        '<th>PAP min</th>',
-        '<th>PAP max</th>',
-        '<th>Marge PDV/PAP max</th>',
-        '</tr></thead><tbody>']
+        '<th class="left">Marque</th>', '<th class="left">Rôle</th>', '<th class="left">Format</th>',
+        '<th>Vol (L)</th>', '<th>PVF 2026</th>', '<th>P/L 2026</th>', '<th>Index P/L</th>',
+        '<th>PVF 2027</th>', '<th>Hausse</th>', '<th>PAP min</th>', '<th>PAP max</th>',
+        '<th>Marge PDV/PAP max</th>', '</tr></thead><tbody>']
 
 for _, row in d.iterrows():
     color = ROLE_COLORS.get(row['role'], '#64748b')
     statut_cls = 'ok' if row['statut'] == 'OK' else 'ko'
     hp = row['hausse_pct'] * 100
     hausse_color = '#34D399' if hp > 0 else '#9CB4AA' if hp == 0 else '#F87171'
-
     pap_min_txt = fmt(row['pap_min'])
     if row['pap_max'] > 0:
         pap_max_txt = fmt(row['pap_max'])
@@ -1376,8 +1117,7 @@ for _, row in d.iterrows():
     html.append(
         '<tr>'
         f'<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
-        f'<td class="left"><span class="role-dot" style="background:{color};"></span>'
-        f'{row["role"]}</td>'
+        f'<td class="left"><span class="role-dot" style="background:{color};"></span>{row["role"]}</td>'
         f'<td class="left">{row["format"]}</td>'
         f'<td class="center">{row["vol"]:.2f}</td>'
         f'<td class="bold">{fmt(row["pvf"])}</td>'
@@ -1395,164 +1135,6 @@ st.markdown(''.join(html), unsafe_allow_html=True)
 
 
 # =============================================================================
-# ANALYSE CONCURRENTIELLE
-# =============================================================================
-if cfg['has_competitors']:
-    st.markdown("---")
-    st.markdown("### Analyse concurrentielle")
-    st.caption("Comparaison STAR vs Concurrents sur le prix au litre moyen.")
-
-    ref_pl = cfg['ref_pl']
-    agg = d.groupby('type')['p_litre'].mean().round(0)
-
-    c1, c2 = st.columns(2)
-    with c1:
-        star_val = agg.get('STAR', 0)
-        st.markdown(f"""
-        <div class="kpi-tile" style="padding:1rem 1.2rem;">
-            <div class="lab">Prix / L moyen STAR</div>
-            <div class="val" style="font-size:1.6rem; color:#5EEAD4;">
-                {star_val:,.0f} Ar
-            </div>
-            <div style="font-size:0.75rem; color:#9CB4AA; margin-top:6px;">
-                Index vs référence : {(star_val/ref_pl*100):.0f}
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-    with c2:
-        comp_val = agg.get('Concurrent', 0)
-        st.markdown(f"""
-        <div class="kpi-tile" style="padding:1rem 1.2rem;">
-            <div class="lab">Prix / L moyen Concurrents</div>
-            <div class="val" style="font-size:1.6rem; color:#F3F7F5;">
-                {comp_val:,.0f} Ar
-            </div>
-            <div style="font-size:0.75rem; color:#9CB4AA; margin-top:6px;">
-                Index vs référence : {(comp_val/ref_pl*100):.0f}
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-    st.markdown("##### Écart de positionnement par rôle")
-    roles_present = [r for r in ['Entry', 'Frequency', 'Upsize', 'Upscale']
-                     if r in d['role_simple'].unique()]
-    for role in roles_present:
-        sub = d[d['role_simple'] == role]
-        s = sub[sub['type'] == 'STAR']['p_litre'].mean()
-        c = sub[sub['type'] == 'Concurrent']['p_litre'].mean()
-        if pd.isna(s) or pd.isna(c) or c == 0:
-            continue
-        ecart = (s - c) / c * 100
-        color = '#F87171' if ecart > 15 else '#d29922' if ecart > 5 else '#34D399'
-        sign = 'plus cher' if ecart > 0 else 'moins cher'
-        st.markdown(
-            f"<div style='padding:8px 12px; background:rgba(12, 34, 33, 0.72); "
-            f"border-left:3px solid {color}; border-radius:6px; margin-bottom:6px;'>"
-            f"<b style='color:#FFFFFF;'>{role}</b> — STAR est "
-            f"<span style='color:{color}; font-weight:600;'>"
-            f"{abs(ecart):.0f}% {sign}</span> que la concurrence "
-            f"<span style='color:#9CB4AA; font-size:0.8rem;'>"
-            f"(STAR {s:,.0f} vs Concur. {c:,.0f} Ar/L)</span></div>",
-            unsafe_allow_html=True)
-
-    st.markdown("---")
-    st.markdown("##### Comparaison par contenance — tous formats confondus")
-    st.caption("Regroupement par volume (L), trié du PVF le plus bas au plus élevé.")
-
-    volumes = sorted(d['vol'].unique())
-
-    for vol_ in volumes:
-        sub = d[d['vol'] == vol_]
-        if sub.empty:
-            continue
-
-        star_rows = sub[sub['type'] == 'STAR']
-        comp_rows = sub[sub['type'] == 'Concurrent']
-
-        star_pl = star_rows['p_litre'].max() if not star_rows.empty else None
-        comp_pl = comp_rows['p_litre'].max() if not comp_rows.empty else None
-
-        if star_pl is not None and comp_pl is not None and comp_pl > 0:
-            ecart = (star_pl - comp_pl) / comp_pl * 100
-            if ecart > 15:
-                ecart_color, ecart_label = '#F87171', f"STAR {ecart:+.0f}% plus cher"
-            elif ecart > 5:
-                ecart_color, ecart_label = '#d29922', f"STAR {ecart:+.0f}% plus cher"
-            elif ecart < -5:
-                ecart_color, ecart_label = '#34D399', f"STAR {ecart:+.0f}% moins cher"
-            else:
-                ecart_color, ecart_label = '#9CB4AA', "Positionnement aligné"
-        elif star_pl is not None and comp_pl is None:
-            ecart_color, ecart_label = '#5EEAD4', "Pas de concurrent sur cette contenance"
-        elif star_pl is None and comp_pl is not None:
-            ecart_color, ecart_label = '#7C928D', "STAR absent sur cette contenance"
-        else:
-            ecart_color, ecart_label = '#9CB4AA', "—"
-
-        vol_cl = int(round(vol_ * 100))
-        n_sku = len(sub)
-
-        st.markdown(
-            f"<div style='background:rgba(12, 34, 33, 0.72); border:1px solid rgba(142, 182, 155, 0.18); "
-            f"border-radius:8px; padding:8px 12px; margin:14px 0 6px 0; "
-            f"display:flex; justify-content:space-between; align-items:center;'>"
-            f"<div style='font-weight:700; color:#FFFFFF; font-size:0.95rem;'>"
-            f"📦 {vol_cl} cl "
-            f"<span style='color:#9CB4AA; font-weight:400; font-size:0.8rem;'>"
-            f"· {n_sku} SKU</span></div>"
-            f"<div style='font-size:0.75rem; color:{ecart_color}; font-weight:600;'>"
-            f"{ecart_label}</div></div>",
-            unsafe_allow_html=True)
-
-        html = ['<table class="obppc"><thead><tr>',
-                '<th class="left">Type</th>',
-                '<th class="left">Marque</th>',
-                '<th class="left">Format</th>',
-                '<th class="left">Rôle</th>',
-                '<th>PVF 2026</th>',
-                '<th>P/L 2026</th>',
-                '<th>Index P/L</th>',
-                '<th>PAP min</th>',
-                '<th>PAP max</th>',
-                '<th>Marge PDV/PAP max</th>',
-                '</tr></thead><tbody>']
-
-        ordered = sub.sort_values('pvf', ascending=True)
-
-        for _, row in ordered.iterrows():
-            type_label = brand_tag(row['marque'], cfg['star_brands'])
-            statut_cls = 'ok' if row['statut'] == 'OK' else 'ko'
-            role_color = ROLE_COLORS.get(row['role'], '#64748b')
-
-            pap_min_txt = fmt(row['pap_min'])
-            if row['pap_max'] > 0:
-                pap_max_txt = fmt(row['pap_max'])
-                marge_pap = safe_pct(row['marge_pdv_pap_max_pct'])
-            else:
-                pap_max_txt = '<span class="muted">—</span>'
-                marge_pap = '<span class="muted">—</span>'
-
-            html.append(
-                '<tr>'
-                f'<td class="left">{type_label}</td>'
-                f'<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
-                f'<td class="left">{row["format"]}</td>'
-                f'<td class="left"><span class="role-dot" '
-                f'style="background:{role_color};"></span>{row["role"]}</td>'
-                f'<td class="bold">{fmt(row["pvf"])}</td>'
-                f'<td>{fmt(row["p_litre"])}</td>'
-                f'<td class="{statut_cls}">{row["idx_pl"]}</td>'
-                f'<td>{pap_min_txt}</td>'
-                f'<td>{pap_max_txt}</td>'
-                f'<td class="muted">{marge_pap}</td>'
-                '</tr>'
-            )
-
-        html.append('</tbody></table>')
-        st.markdown(''.join(html), unsafe_allow_html=True)
-
-
-# =============================================================================
 # DÉTAILS EN ONGLETS
 # =============================================================================
 st.markdown("### Détails par SKU")
@@ -1564,24 +1146,14 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "📈 Graphe Volume / Prix",
 ])
 
-# =============================================================================
-# ONGLET 1 : PRIX & INDEX avec Commentaire ÉDITABLE
-# =============================================================================
 with tab1:
     html = ['<table class="obppc"><thead>',
-            '<tr>',
-            '<th class="left" rowspan="2">Marque</th>',
-            '<th class="left" rowspan="2">Format</th>',
+            '<tr><th class="left" rowspan="2">Marque</th><th class="left" rowspan="2">Format</th>',
             '<th class="group-2026" colspan="4">2026 — Référence</th>',
             '<th class="group-2027" colspan="4">2027 — Projection</th>',
-            '<th class="group-comment" rowspan="2">Commentaire</th>',
-            '</tr>',
-            '<tr>',
-            '<th>PVF</th><th>P/L</th><th>Idx PVF</th><th>Idx P/L</th>',
-            '<th>PVF</th><th>P/L</th><th>Idx P/L</th><th>Hausse</th>',
-            '</tr>',
-            '</thead><tbody>']
-
+            '<th class="group-comment" rowspan="2">Commentaire</th></tr>',
+            '<tr><th>PVF</th><th>P/L</th><th>Idx PVF</th><th>Idx P/L</th>',
+            '<th>PVF</th><th>P/L</th><th>Idx P/L</th><th>Hausse</th></tr></thead><tbody>']
     for _, row in d.iterrows():
         statut_cls = 'ok' if row['statut'] == 'OK' else 'ko'
         hp = row['hausse_pct'] * 100
@@ -1589,138 +1161,76 @@ with tab1:
             '<tr>'
             f'<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
             f'<td class="left">{row["format"]}</td>'
-            f'<td>{fmt(row["pvf"])}</td>'
-            f'<td>{fmt(row["p_litre"])}</td>'
-            f'<td class="muted">{row["idx_pvf"]}</td>'
-            f'<td class="{statut_cls}">{row["idx_pl"]}</td>'
-            f'<td>{fmt(row["prop_pvf"])}</td>'
-            f'<td>{fmt(row["prop_p_litre"])}</td>'
-            f'<td class="muted">{row["idx_pl_prop"]}</td>'
-            f'<td>{hp:+.1f}%</td>'
-            f'<td class="left muted">{row["commentaire"]}</td>'
-            '</tr>'
+            f'<td>{fmt(row["pvf"])}</td><td>{fmt(row["p_litre"])}</td>'
+            f'<td class="muted">{row["idx_pvf"]}</td><td class="{statut_cls}">{row["idx_pl"]}</td>'
+            f'<td>{fmt(row["prop_pvf"])}</td><td>{fmt(row["prop_p_litre"])}</td>'
+            f'<td class="muted">{row["idx_pl_prop"]}</td><td>{hp:+.1f}%</td>'
+            f'<td class="left muted">{row["commentaire"]}</td></tr>'
         )
     html.append('</tbody></table>')
     st.markdown(''.join(html), unsafe_allow_html=True)
 
     st.markdown("###### ✏️ Modifier les commentaires")
-    st.caption("Cliquez dans la colonne Commentaire pour saisir ou modifier.")
-
-    comment_rows = []
-    for _, row in d.iterrows():
-        key = (row['marque'], row['format'])
-        current = st.session_state.commentaires.get(
-            key, row.get('commentaire', '')
-        )
-        comment_rows.append({
-            'Marque': row['marque'],
-            'Format': row['format'],
-            'Commentaire': current,
-        })
-    comment_df = pd.DataFrame(comment_rows)
+    comment_df = pd.DataFrame([{
+        'Marque': row['marque'],
+        'Format': row['format'],
+        'Commentaire': st.session_state.commentaires.get((row['marque'], row['format']), row.get('commentaire', '')),
+    } for _, row in d.iterrows()])
 
     edited_comments = st.data_editor(
         comment_df,
         column_config={
-            'Marque': st.column_config.TextColumn(
-                "Marque", disabled=True, width=120),
-            'Format': st.column_config.TextColumn(
-                "Format", disabled=True, width=280),
-            'Commentaire': st.column_config.TextColumn(
-                "Commentaire", width=650,
-                help="Cliquez pour saisir ou modifier"),
+            'Marque': st.column_config.TextColumn("Marque", disabled=True, width=120),
+            'Format': st.column_config.TextColumn("Format", disabled=True, width=280),
+            'Commentaire': st.column_config.TextColumn("Commentaire", width=650),
         },
-        hide_index=True,
-        use_container_width=True,
-        num_rows="fixed",
-        height=min(500, 80 + 36 * len(comment_df)),
-        key=f"comment_editor_{cat_key}",
+        hide_index=True, use_container_width=True, num_rows="fixed",
+        height=min(500, 80 + 36 * len(comment_df)), key=f"comment_editor_{cat_key}",
     )
-
     for _, r in edited_comments.iterrows():
-        key = (r['Marque'], r['Format'])
-        st.session_state.commentaires[key] = r['Commentaire']
+        st.session_state.commentaires[(r['Marque'], r['Format'])] = r['Commentaire']
 
-    d['commentaire'] = d.apply(
-        lambda r: st.session_state.commentaires.get(
-            (r['marque'], r['format']), r.get('commentaire', '')
-        ), axis=1)
-
-
-# =============================================================================
-# ONGLET 2 : MARGES 2026
-# =============================================================================
 with tab2:
     html = ['<table class="obppc"><thead><tr>',
-            '<th class="left">Marque</th>',
-            '<th class="left">Format</th>',
+            '<th class="left">Marque</th><th class="left">Format</th>',
             '<th>PVA</th><th>PV DS</th><th>Marge DS</th><th>Taux DS</th>',
-            '<th>PVC</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th>',
-            '</tr></thead><tbody>']
+            '<th>PVC</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th></tr></thead><tbody>']
     for _, row in d.iterrows():
         pap_min_txt = fmt(row['pap_min'])
-        if row['pap_max'] > 0:
-            pap_max_txt = fmt(row['pap_max'])
-            marge_pap = safe_pct(row['marge_pdv_pap_max_pct'])
-        else:
-            pap_max_txt = '<span class="muted">—</span>'
-            marge_pap = '<span class="muted">—</span>'
+        pap_max_txt = fmt(row['pap_max']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
+        marge_pap = safe_pct(row['marge_pdv_pap_max_pct']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
         html.append(
             '<tr>'
             f'<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
             f'<td class="left">{row["format"]}</td>'
-            f'<td>{fmt(row["pva"])}</td>'
-            f'<td>{fmt(row["pv_ds"])}</td>'
-            f'<td>{fmt(row["marge_ds"])}</td>'
-            f'<td class="muted">{safe_pct(row["marge_ds_pct"])}</td>'
-            f'<td>{fmt(row["pvc"])}</td>'
-            f'<td>{pap_min_txt}</td>'
-            f'<td>{pap_max_txt}</td>'
-            f'<td class="muted">{marge_pap}</td>'
-            '</tr>'
+            f'<td>{fmt(row["pva"])}</td><td>{fmt(row["pv_ds"])}</td>'
+            f'<td>{fmt(row["marge_ds"])}</td><td class="muted">{safe_pct(row["marge_ds_pct"])}</td>'
+            f'<td>{fmt(row["pvc"])}</td><td>{pap_min_txt}</td><td>{pap_max_txt}</td>'
+            f'<td class="muted">{marge_pap}</td></tr>'
         )
     html.append('</tbody></table>')
     st.markdown(''.join(html), unsafe_allow_html=True)
 
-
-# =============================================================================
-# ONGLET 3 : MARGES 2027
-# =============================================================================
 with tab3:
     html = ['<table class="obppc"><thead><tr>',
-            '<th class="left">Marque</th>',
-            '<th class="left">Format</th>',
+            '<th class="left">Marque</th><th class="left">Format</th>',
             '<th>PVA 27</th><th>DS 27</th><th>Marge 27</th><th>Taux DS</th>',
-            '<th>PVC 27</th><th>Marge PDV 27</th><th>Taux PDV 27</th>',
-            '</tr></thead><tbody>']
+            '<th>PVC 27</th><th>Marge PDV 27</th><th>Taux PDV 27</th></tr></thead><tbody>']
     for _, row in d.iterrows():
-        marge_pdv_txt = fmt(row['marge_pdv_2027'])
-        taux_pdv_txt = safe_pct(row['marge_pdv_2027_pct'])
         html.append(
             '<tr>'
             f'<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
             f'<td class="left">{row["format"]}</td>'
-            f'<td>{fmt(row["pva_2027"])}</td>'
-            f'<td>{fmt(row["pv_ds_2027"])}</td>'
-            f'<td>{fmt(row["marge_ds_2027"])}</td>'
-            f'<td class="muted">{safe_pct(row["marge_ds_2027_pct"])}</td>'
-            f'<td>{fmt(row["pvc_2027"])}</td>'
-            f'<td>{marge_pdv_txt}</td>'
-            f'<td class="muted">{taux_pdv_txt}</td>'
-            '</tr>'
+            f'<td>{fmt(row["pva_2027"])}</td><td>{fmt(row["pv_ds_2027"])}</td>'
+            f'<td>{fmt(row["marge_ds_2027"])}</td><td class="muted">{safe_pct(row["marge_ds_2027_pct"])}</td>'
+            f'<td>{fmt(row["pvc_2027"])}</td><td>{fmt(row["marge_pdv_2027"])}</td>'
+            f'<td class="muted">{safe_pct(row["marge_pdv_2027_pct"])}</td></tr>'
         )
     html.append('</tbody></table>')
     st.markdown(''.join(html), unsafe_allow_html=True)
 
-
-# =============================================================================
-# ONGLET 4 : MATRICE TARIFS DYNAMIQUE
-# =============================================================================
 with tab4:
     st.markdown("##### 📊 Tarifs — Matrice Marque × Format")
-    st.caption("Date de la dernière modification générale des tarifs : **Décembre 2025**")
-    st.caption("Ancien prix ~~barré~~ en haut · Nouveau prix 2027 en bas · Montants en **Ariary (Ar)**")
-
     brands_in_cat = sorted(df['marque'].unique())
 
     def _emb_of(fmt_str):
@@ -1732,81 +1242,37 @@ with tab4:
         if 'VER' in f or 'VERRE' in f: return 'VER'
         return '?'
 
-    col_pairs = set()
-    for _, row in df.iterrows():
-        col_pairs.add((round(float(row['vol']), 2), _emb_of(row['format'])))
-    col_pairs = sorted(col_pairs, key=lambda x: (-x[0], x[1]))
-
-    html = ['<table class="tarif-table"><thead>']
-    html.append('<tr><th class="corner">en Ariary</th>')
+    col_pairs = sorted({(round(float(r['vol']), 2), _emb_of(r['format'])) for _, r in df.iterrows()}, key=lambda x: (-x[0], x[1]))
+    html = ['<table class="tarif-table"><thead><tr><th class="corner">en Ariary</th>']
     for vol, emb in col_pairs:
-        if vol >= 1:
-            label = f"{int(vol)}L"
-        else:
-            label = f"{int(round(vol * 100))}cl"
+        label = f"{int(vol)}L" if vol >= 1 else f"{int(round(vol * 100))}cl"
         html.append(f'<th>{label}<br><span class="sub">{emb}</span></th>')
     html.append('</tr></thead><tbody>')
 
     for brand in brands_in_cat:
         html.append('<tr>')
-
         logo_html = brand_logo_html(brand)
-        if cfg['star_brands'] is not None and brand in cfg['star_brands']:
-            name_html = f'<span style="color:#5EEAD4; font-weight:700;">{brand}</span>'
-        else:
-            name_html = f'<span style="color:#FFFFFF; font-weight:700;">{brand}</span>'
-
-        html.append(f'<td class="brand-cell">{logo_html}{name_html}</td>')
-
+        name_color = '#5EEAD4' if (cfg['star_brands'] is not None and brand in cfg['star_brands']) else '#FFFFFF'
+        html.append(f'<td class="brand-cell">{logo_html}<span style="color:{name_color}; font-weight:700;">{brand}</span></td>')
         for vol, emb in col_pairs:
-            match = df[
-                (df['marque'] == brand) &
-                (df['vol'].round(2) == vol) &
-                (df['format'].apply(_emb_of) == emb)
-            ]
+            match = df[(df['marque'] == brand) & (df['vol'].round(2) == vol) & (df['format'].apply(_emb_of) == emb)]
             if match.empty:
                 cell = '<span class="empty">—</span>'
             else:
-                pvf = int(match.iloc[0]['pvf'])
-                prop_pvf = int(match.iloc[0]['prop_pvf'])
-                pvf_txt = f"{pvf:,}".replace(',', ' ')
-                prop_txt = f"{prop_pvf:,}".replace(',', ' ')
-
-                if pvf == prop_pvf:
-                    cell = f'<div class="same-price">{pvf_txt}</div>'
-                else:
-                    cell = (
-                        f'<div class="old-price">{pvf_txt}</div>'
-                        f'<div class="new-price">{prop_txt}</div>'
-                    )
-
+                pvf, prop_pvf = int(match.iloc[0]['pvf']), int(match.iloc[0]['prop_pvf'])
+                pvf_txt, prop_txt = f"{pvf:,}".replace(',', ' '), f"{prop_pvf:,}".replace(',', ' ')
+                cell = f'<div class="same-price">{pvf_txt}</div>' if pvf == prop_pvf else f'<div class="old-price">{pvf_txt}</div><div class="new-price">{prop_txt}</div>'
             html.append(f'<td class="price-cell">{cell}</td>')
-
         html.append('</tr>')
-
     html.append('</tbody></table>')
     st.markdown(''.join(html), unsafe_allow_html=True)
 
-    st.markdown(
-        '<div style="margin-top:14px; font-size:0.72rem; color:#9CB4AA;">'
-        '<b style="color:#FFFFFF;">Légende :</b> '
-        '<span style="color:#7C928D; text-decoration:line-through;">ancien prix 2026</span> '
-        '→ <span style="color:#34D399; font-weight:700;">nouveau prix 2027</span> '
-        '· Montants en <b>Ariary</b>.'
-        '</div>',
-        unsafe_allow_html=True,
-    )
-
-
 # =============================================================================
-# ONGLET 5 : GRAPHE EN ESCALIER VOLUME / PRIX (PVC)
+# ONGLET 5 : GRAPHE EN ESCALIER VOLUME / PRIX (PVC) — AXE Y EN %
 # =============================================================================
 with tab5:
-    st.markdown("##### 📈 Graphe en escalier — Volume par Prix (PVC)")
-    st.caption(
-        "Importez le fichier **volume/SKU** (.xlsx / .csv) · "
-        "**Axe X** : Prix (PVC) · **Axe Y** : Volume des SKU ayant le prix"
-    )
+    st.markdown("##### 📈 Cumul Star — Graphe en escalier Volume (%) / Prix (PVC)")
+    st.caption("Axe X : Prix (PVC) en Ar · Axe Y : Part cumulée (%) du volume des SKU ayant ce prix")
 
     vol_file = st.file_uploader(
         "Charger le fichier Volume / SKU (Excel ou CSV)",
@@ -1816,84 +1282,48 @@ with tab5:
 
     if vol_file is not None:
         try:
-            if vol_file.name.lower().endswith(".csv"):
-                df_vol_raw = pd.read_csv(vol_file)
-            else:
+            sheet_choice = None
+            if not vol_file.name.lower().endswith(".csv"):
                 xls_vol = pd.ExcelFile(vol_file)
                 sheet_choice = (
                     xls_vol.sheet_names[0]
                     if len(xls_vol.sheet_names) == 1
                     else st.selectbox("Feuille Excel", xls_vol.sheet_names, key="vol_sheet_select")
                 )
-                df_vol_raw = pd.read_excel(vol_file, sheet_name=sheet_choice)
 
-            cols = list(df_vol_raw.columns)
+            df_parsed, is_star_export = _parse_volume_sku_file(vol_file, sheet_name=sheet_choice)
 
-            def _guess_col(keywords, fallback_idx=0):
-                for kw in keywords:
-                    for c in cols:
-                        if kw in str(c).lower():
-                            return c
-                return cols[min(fallback_idx, len(cols) - 1)]
-
-            c_map1, c_map2, c_map3, c_map4 = st.columns(4)
-            with c_map1:
-                col_seg = st.selectbox(
-                    "Colonne Segment",
-                    cols,
-                    index=cols.index(_guess_col(["segment", "cat", "famille", "type"], 0)),
-                    key="vol_col_seg",
-                )
-            with c_map2:
-                col_marque = st.selectbox(
-                    "Colonne Marque",
-                    cols,
-                    index=cols.index(_guess_col(["marque", "brand", "produit"], 0)),
-                    key="vol_col_marque",
-                )
-            with c_map3:
-                col_pvc = st.selectbox(
-                    "Colonne Prix (PVC)",
-                    cols,
-                    index=cols.index(_guess_col(["pvc", "prix", "price", "tarif"], 0)),
-                    key="vol_col_pvc",
-                )
-            with c_map4:
-                col_vol = st.selectbox(
-                    "Colonne Volume",
-                    cols,
-                    index=cols.index(_guess_col(["volume", "vol", "hl", "qte", "quantite"], 0)),
-                    key="vol_col_vol",
-                )
-
-            df_v = df_vol_raw[[col_seg, col_marque, col_pvc, col_vol]].copy()
-            df_v.columns = ["Segment", "Marque", "PVC", "Volume"]
-            df_v["Segment"] = df_v["Segment"].astype(str).str.strip()
-            df_v["Marque"] = df_v["Marque"].astype(str).str.strip()
-            df_v["PVC"] = pd.to_numeric(df_v["PVC"], errors="coerce")
-            df_v["Volume"] = pd.to_numeric(df_v["Volume"], errors="coerce")
-            df_v = df_v.dropna(subset=["PVC", "Volume"])
+            if is_star_export:
+                df_v = df_parsed.copy()
+                # Permet de compléter/corriger les PVC manquants
+                missing_pvc_count = int(df_v["PVC"].isna().sum())
+                if missing_pvc_count > 0:
+                    st.caption(f"ℹ️ {missing_pvc_count} articles sans PVC exact dans le catalogue — exclus du graphe tant qu'ils n'ont pas de PVC.")
+                df_v["PVC"] = pd.to_numeric(df_v["PVC"], errors="coerce")
+                df_v["Volume"] = pd.to_numeric(df_v["Volume"], errors="coerce")
+                df_v = df_v.dropna(subset=["PVC", "Volume"])
+            else:
+                cols = list(df_parsed.columns)
+                c1, c2, c3, c4 = st.columns(4)
+                col_seg = c1.selectbox("Colonne Segment", cols, key="vol_col_seg")
+                col_marque = c2.selectbox("Colonne Marque", cols, key="vol_col_marque")
+                col_pvc = c3.selectbox("Colonne Prix (PVC)", cols, key="vol_col_pvc")
+                col_vol = c4.selectbox("Colonne Volume", cols, key="vol_col_vol")
+                df_v = pd.DataFrame({
+                    "Segment": df_parsed[col_seg].astype(str).str.strip(),
+                    "Marque": df_parsed[col_marque].astype(str).str.strip(),
+                    "PVC": pd.to_numeric(df_parsed[col_pvc], errors="coerce"),
+                    "Volume": pd.to_numeric(df_parsed[col_vol], errors="coerce"),
+                }).dropna(subset=["PVC", "Volume"])
 
             f1, f2 = st.columns(2)
-            with f1:
-                all_segs = sorted(df_v["Segment"].unique())
-                sel_segs = st.multiselect(
-                    "Filtrer par Segment",
-                    options=all_segs,
-                    default=all_segs,
-                    key="vol_filter_seg",
-                )
-            with f2:
-                df_seg_filtered = df_v[df_v["Segment"].isin(sel_segs)] if sel_segs else df_v.iloc[0:0]
-                all_brands = sorted(df_seg_filtered["Marque"].unique())
-                sel_brands = st.multiselect(
-                    "Filtrer par Marque",
-                    options=all_brands,
-                    default=all_brands,
-                    key="vol_filter_brand",
-                )
+            all_segs = sorted(df_v["Segment"].unique())
+            sel_segs = f1.multiselect("Filtrer par Segment", options=all_segs, default=all_segs, key="vol_filter_seg")
+            df_seg = df_v[df_v["Segment"].isin(sel_segs)] if sel_segs else df_v.iloc[0:0]
 
-            df_plot = df_seg_filtered[df_seg_filtered["Marque"].isin(sel_brands)].copy()
+            all_brands = sorted(df_seg["Marque"].unique())
+            sel_brands = f2.multiselect("Filtrer par Marque", options=all_brands, default=all_brands, key="vol_filter_brand")
+            df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
 
             if df_plot.empty:
                 st.warning("Aucune donnée à afficher avec ces filtres.")
@@ -1904,59 +1334,58 @@ with tab5:
                     .sort_values("PVC")
                     .reset_index(drop=True)
                 )
+                total_vol = agg_plot["Volume"].sum()
+                agg_plot["Cumul_Pct"] = (agg_plot["Volume"].cumsum() / total_vol * 100.0) if total_vol > 0 else 0.0
 
-                fig, ax = plt.subplots(figsize=(11, 4.8))
-                fig.patch.set_facecolor("#0B1718")
-                ax.set_facecolor("#0F1F20")
+                # Graphe style image 2 (fond blanc clair, escalier bleu/cyan, axe Y en %)
+                fig, ax = plt.subplots(figsize=(12, 5.2))
+                fig.patch.set_facecolor("#FFFFFF")
+                ax.set_facecolor("#FFFFFF")
 
                 ax.step(
                     agg_plot["PVC"],
-                    agg_plot["Volume"],
+                    agg_plot["Cumul_Pct"],
                     where="post",
-                    color="#5EEAD4",
-                    linewidth=2.4,
-                    label="Volume par palier de prix (PVC)",
-                )
-                ax.fill_between(
-                    agg_plot["PVC"],
-                    agg_plot["Volume"],
-                    step="post",
-                    color="#5EEAD4",
-                    alpha=0.14,
-                )
-                ax.scatter(
-                    agg_plot["PVC"],
-                    agg_plot["Volume"],
-                    color="#34D399",
-                    s=36,
-                    zorder=5,
+                    color="#25A9C9",
+                    linewidth=2.2,
+                    label="Cumul Star",
                 )
 
-                ax.set_title(
-                    "Volume des SKU par Prix (PVC) — Graphe en escalier",
-                    color="#F3F7F5",
-                    fontsize=12,
-                    fontweight="bold",
-                    pad=12,
-                )
-                ax.set_xlabel("Prix (PVC) en Ariary", color="#9CB4AA", fontsize=10)
-                ax.set_ylabel("Volume cumulé des SKU", color="#9CB4AA", fontsize=10)
-                ax.tick_params(colors="#E2F1EC", labelsize=9)
-                ax.grid(True, linestyle="--", alpha=0.18, color="#8EB69B")
+                for _, r in agg_plot.iterrows():
+                    x_val, y_val = r["PVC"], r["Cumul_Pct"]
+                    ax.annotate(
+                        f"{x_val:,.0f} Ar; {y_val:.2f}%".replace(",", " "),
+                        xy=(x_val, y_val),
+                        xytext=(6, 4),
+                        textcoords="offset points",
+                        fontsize=7.5,
+                        color="#334155",
+                        bbox=dict(boxstyle="round,pad=0.18", facecolor="#FFFFFF", edgecolor="#CBD5E1", linewidth=0.7),
+                    )
 
-                for spine in ax.spines.values():
-                    spine.set_color("#264240")
+                ax.set_title("Cumul Star", color="#334155", fontsize=13, pad=12)
+                ax.set_ylim(0, 100)
+                ax.set_yticks(range(0, 105, 5))
+                ax.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=2))
+                ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{int(x):,} Ar".replace(",", " ")))
+                ax.tick_params(colors="#475569", labelsize=8.5)
+                ax.grid(True, which="major", color="#E2E8F0", linewidth=0.8)
+                ax.spines["top"].set_visible(False)
+                ax.spines["right"].set_visible(False)
+                ax.spines["left"].set_color("#94A3B8")
+                ax.spines["bottom"].set_color("#94A3B8")
+                ax.legend(loc="lower center", bbox_to_anchor=(0.5, -0.22), frameon=False, fontsize=9)
 
                 st.pyplot(fig, use_container_width=True)
                 plt.close(fig)
 
-                with st.expander("Voir les données agrégées (PVC × Volume)"):
-                    st.dataframe(agg_plot, use_container_width=True, hide_index=True)
+                with st.expander("Voir le détail SKU & cumul (%)"):
+                    st.dataframe(df_plot[["Segment", "Marque", "Article", "PVC", "Volume"]], use_container_width=True, hide_index=True)
 
         except Exception as e:
             st.error(f"Erreur lors de la lecture du fichier : {e}")
     else:
-        st.info("Chargez un fichier Excel ou CSV Volume/SKU pour afficher le graphe en escalier.")
+        st.info("Chargez `Volume à date 2026.xlsx` (ou un fichier CSV/Excel) pour afficher le graphe en escalier.")
 
 
 # =============================================================================
@@ -1970,39 +1399,13 @@ export = d[[
     'prop_pvf', 'prop_p_litre', 'idx_pl_prop',
     'hausse', 'hausse_pct',
     'pva', 'pv_ds', 'marge_ds', 'marge_ds_pct',
-    'pvc',
-    'pap_min', 'pap_max',
+    'pvc', 'pap_min', 'pap_max',
     'marge_pdv_pap_min', 'marge_pdv_pap_min_pct',
     'marge_pdv_pap_max', 'marge_pdv_pap_max_pct',
     'pva_2027', 'pv_ds_2027', 'marge_ds_2027', 'marge_ds_2027_pct',
     'pvc_2027', 'marge_pdv_2027', 'marge_pdv_2027_pct',
     'statut', 'commentaire',
 ]].copy()
-
-export = export.rename(columns={
-    'marque': 'Marque', 'type': 'Type', 'role': 'Rôle OBPPC',
-    'format': 'Format', 'vol': 'Volume (L)',
-    'pvf': 'PVF 2026', 'p_litre': 'P/L 2026',
-    'idx_pvf': 'Idx PVF', 'idx_pl': 'Idx P/L',
-    'prop_pvf': 'PVF 2027', 'prop_p_litre': 'P/L 2027',
-    'idx_pl_prop': 'Idx P/L 2027',
-    'hausse': 'Hausse (Ar)', 'hausse_pct': 'Hausse %',
-    'pva': 'PVA 2026', 'pv_ds': 'PV DS 2026',
-    'marge_ds': 'Marge DS', 'marge_ds_pct': 'Taux DS',
-    'pvc': 'PVC 2026',
-    'pap_min': 'PAP min',
-    'pap_max': 'PAP max',
-    'marge_pdv_pap_min': 'Marge PDV/PAP min',
-    'marge_pdv_pap_min_pct': 'Taux PDV/PAP min',
-    'marge_pdv_pap_max': 'Marge PDV/PAP max',
-    'marge_pdv_pap_max_pct': 'Taux PDV/PAP max',
-    'pva_2027': 'PVA 2027', 'pv_ds_2027': 'PV DS 2027',
-    'marge_ds_2027': 'Marge DS 2027', 'marge_ds_2027_pct': 'Taux DS 2027',
-    'pvc_2027': 'PVC 2027',
-    'marge_pdv_2027': 'Marge PDV 2027',
-    'marge_pdv_2027_pct': 'Taux PDV 2027',
-    'statut': 'Statut', 'commentaire': 'Commentaire',
-})
 
 st.download_button(
     f"📥 Télécharger {cat_key} (CSV)",
