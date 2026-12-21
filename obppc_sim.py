@@ -1,11 +1,13 @@
-import streamlit as st
-import pandas as pd
-import io
-import re
 import base64
+import io
 from pathlib import Path
+import re
+
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
+import numpy as np
+import pandas as pd
+import streamlit as st
 
 st.set_page_config(
     page_title="Simulateur OBPPC",
@@ -456,25 +458,26 @@ def brand_logo_html(marque):
 
 # =============================================================================
 # DONNÉES — BI / BG / EAUX / ENERGY
+# Convention : pvf = OLD PVC (PVF 2026) · prop_pvf = pvc = NEW PVC (PVF 2027)
 # =============================================================================
 DATA_BI = [
-    {'marque': 'Beaufort', 'role': 'Frequency (Cœur de gamme)', 'format': 'Beaufort 33CL VER', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4500, 'pva': 2900, 'pv_ds': 3500, 'pvc': 4000, 'commentaire': 'PVC +500 / PVA +400'},
-    {'marque': 'Beaufort', 'role': 'Upscale (Super-Premium Niche)', 'format': 'Beaufort 33 CL CAN', 'vol': 0.33, 'pvf': 5000, 'prop_pvf': 5500, 'pva': 3800, 'pv_ds': 4600, 'pvc': 5000, 'commentaire': 'PVC Vs P/L Upscale & FRE'},
-    {'marque': 'Gold', 'role': 'Entry (Entrée de gamme)', 'format': 'Gold Blanche 33cl VER', 'vol': 0.33, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2580, 'pv_ds': 3100, 'pvc': 3500, 'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Entry (Entrée de gamme)', 'format': 'Gold 8 50 cl VER', 'vol': 0.50, 'pvf': 4500, 'prop_pvf': 4800, 'pva': 3200, 'pv_ds': 3900, 'pvc': 4500, 'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)', 'format': 'Gold Blanche 50 cl VER', 'vol': 0.50, 'pvf': 4500, 'prop_pvf': 4800, 'pva': 3200, 'pv_ds': 3900, 'pvc': 4500, 'commentaire': 'PVC Vs PVF THB 65'},
-    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)', 'format': 'Gold Blonde 50 cl VER', 'vol': 0.50, 'pvf': 4500, 'prop_pvf': 4800, 'pva': 3200, 'pv_ds': 3900, 'pvc': 4500, 'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)', 'format': 'Gold Blonde 65 cl VER', 'vol': 0.65, 'pvf': 5000, 'prop_pvf': 5300, 'pva': 3600, 'pv_ds': 4320, 'pvc': 5000, 'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Upscale (Premium)', 'format': 'Gold 8 50 cl CAN', 'vol': 0.50, 'pvf': 6000, 'prop_pvf': 6500, 'pva': 4500, 'pv_ds': 5400, 'pvc': 6000, 'commentaire': ''},
-    {'marque': 'Gold', 'role': 'Upscale (Premium)', 'format': 'Gold Blanche 50 cl CAN', 'vol': 0.50, 'pvf': 6000, 'prop_pvf': 6500, 'pva': 4500, 'pv_ds': 5400, 'pvc': 6000, 'commentaire': 'PVC Vs P/L Upscale & FRE'},
-    {'marque': 'Gold', 'role': 'Upscale (Premium)', 'format': 'Gold Blonde 50 cl CAN', 'vol': 0.50, 'pvf': 6000, 'prop_pvf': 6500, 'pva': 4500, 'pv_ds': 5400, 'pvc': 6000, 'commentaire': ''},
-    {'marque': 'THB', 'role': 'Entry (Entrée de gamme)', 'format': 'THB Pilsener 33 cl VER', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1900, 'pv_ds': 2280, 'pvc': 2500, 'commentaire': ''},
-    {'marque': 'THB', 'role': 'Frequency (Cœur de gamme)', 'format': 'THB Pilsener 65 cl VER', 'vol': 0.65, 'pvf': 4500, 'prop_pvf': 4700, 'pva': 3250, 'pv_ds': 3900, 'pvc': 4500, 'commentaire': 'PVA Vs Marge PDV'},
-    {'marque': 'THB', 'role': 'Upscale (Premium)', 'format': 'THB Pilsener 50 cl CAN', 'vol': 0.50, 'pvf': 5000, 'prop_pvf': 5200, 'pva': 3800, 'pv_ds': 4560, 'pvc': 5000, 'commentaire': 'PVC +200 / PVA +300'},
-    {'marque': 'Queen', 'role': 'Entry (Entrée de gamme)', 'format': 'Queen s 65 cl VER', 'vol': 0.65, 'pvf': 4000, 'prop_pvf': 4200, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4000, 'commentaire': ''},
-    {'marque': 'Fresh', 'role': 'Entry (Entrée de gamme)', 'format': 'THB Fresh 33 cl VER', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1900, 'pv_ds': 2280, 'pvc': 2500, 'commentaire': ''},
-    {'marque': 'Fresh', 'role': 'Frequency (Cœur de gamme)', 'format': 'THB Fresh 65 cl VER', 'vol': 0.65, 'pvf': 4000, 'prop_pvf': 4200, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4000, 'commentaire': 'PVC Vs P/L Entry'},
-    {'marque': 'Fresh', 'role': 'Upscale (Premium)', 'format': 'FRESH 33 cl CAN', 'vol': 0.33, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2650, 'pv_ds': 3200, 'pvc': 3500, 'commentaire': 'Réduct° prix Vs Perf marque'},
+    {'marque': 'Beaufort', 'role': 'Frequency (Cœur de gamme)', 'format': 'Beaufort 33CL VER', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4500, 'pva': 2900, 'pv_ds': 3500, 'pvc': 4500, 'commentaire': 'OLD 4000 → NEW 4500 (01/12/2026)'},
+    {'marque': 'Beaufort', 'role': 'Upscale (Super-Premium Niche)', 'format': 'Beaufort 33 CL CAN', 'vol': 0.33, 'pvf': 5000, 'prop_pvf': 5600, 'pva': 3800, 'pv_ds': 4600, 'pvc': 5600, 'commentaire': 'OLD 5000 → NEW 5600 (01/12/2026)'},
+    {'marque': 'Gold', 'role': 'Entry (Entrée de gamme)', 'format': 'Gold Blanche 33cl VER', 'vol': 0.33, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2580, 'pv_ds': 3100, 'pvc': 3500, 'commentaire': 'OLD 3500 → NEW 3500'},
+    {'marque': 'Gold', 'role': 'Entry (Entrée de gamme)', 'format': 'Gold 8 50 cl VER', 'vol': 0.50, 'pvf': 4500, 'prop_pvf': 4900, 'pva': 3200, 'pv_ds': 3900, 'pvc': 4900, 'commentaire': 'OLD 4500 → NEW 4900 (01/12/2026)'},
+    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)', 'format': 'Gold Blanche 50 cl VER', 'vol': 0.50, 'pvf': 4500, 'prop_pvf': 4900, 'pva': 3200, 'pv_ds': 3900, 'pvc': 4900, 'commentaire': 'OLD 4500 → NEW 4900 (01/12/2026)'},
+    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)', 'format': 'Gold Blonde 50 cl VER', 'vol': 0.50, 'pvf': 4500, 'prop_pvf': 4900, 'pva': 3200, 'pv_ds': 3900, 'pvc': 4900, 'commentaire': 'OLD 4500 → NEW 4900 (01/12/2026)'},
+    {'marque': 'Gold', 'role': 'Frequency (Cœur de gamme)', 'format': 'Gold Blonde 65 cl VER', 'vol': 0.65, 'pvf': 5000, 'prop_pvf': 5300, 'pva': 3600, 'pv_ds': 4320, 'pvc': 5300, 'commentaire': 'OLD 5000 → NEW 5300 (01/12/2026)'},
+    {'marque': 'Gold', 'role': 'Upscale (Premium)', 'format': 'Gold 8 50 cl CAN', 'vol': 0.50, 'pvf': 6000, 'prop_pvf': 6400, 'pva': 4500, 'pv_ds': 5400, 'pvc': 6400, 'commentaire': 'OLD 6000 → NEW 6400 (01/12/2026)'},
+    {'marque': 'Gold', 'role': 'Upscale (Premium)', 'format': 'Gold Blanche 50 cl CAN', 'vol': 0.50, 'pvf': 6000, 'prop_pvf': 6400, 'pva': 4500, 'pv_ds': 5400, 'pvc': 6400, 'commentaire': 'OLD 6000 → NEW 6400 (01/12/2026)'},
+    {'marque': 'Gold', 'role': 'Upscale (Premium)', 'format': 'Gold Blonde 50 cl CAN', 'vol': 0.50, 'pvf': 6000, 'prop_pvf': 6400, 'pva': 4500, 'pv_ds': 5400, 'pvc': 6400, 'commentaire': 'OLD 6000 → NEW 6400 (01/12/2026)'},
+    {'marque': 'THB', 'role': 'Entry (Entrée de gamme)', 'format': 'THB Pilsener 33 cl VER', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1900, 'pv_ds': 2280, 'pvc': 2500, 'commentaire': 'OLD 2500 → NEW 2500'},
+    {'marque': 'THB', 'role': 'Frequency (Cœur de gamme)', 'format': 'THB Pilsener 65 cl VER', 'vol': 0.65, 'pvf': 4500, 'prop_pvf': 4700, 'pva': 3250, 'pv_ds': 3900, 'pvc': 4700, 'commentaire': 'OLD 4500 → NEW 4700 (01/12/2026)'},
+    {'marque': 'THB', 'role': 'Upscale (Premium)', 'format': 'THB Pilsener 50 cl CAN', 'vol': 0.50, 'pvf': 5000, 'prop_pvf': 5400, 'pva': 3800, 'pv_ds': 4560, 'pvc': 5400, 'commentaire': 'OLD 5000 → NEW 5400 (01/12/2026)'},
+    {'marque': 'Queen', 'role': 'Entry (Entrée de gamme)', 'format': 'Queen s 65 cl VER', 'vol': 0.65, 'pvf': 4000, 'prop_pvf': 4300, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4300, 'commentaire': 'OLD 4000 → NEW 4300 (01/12/2026)'},
+    {'marque': 'Fresh', 'role': 'Entry (Entrée de gamme)', 'format': 'THB Fresh 33 cl VER', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1900, 'pv_ds': 2280, 'pvc': 2500, 'commentaire': 'OLD 2500 → NEW 2500'},
+    {'marque': 'Fresh', 'role': 'Frequency (Cœur de gamme)', 'format': 'THB Fresh 65 cl VER', 'vol': 0.65, 'pvf': 4000, 'prop_pvf': 4300, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4300, 'commentaire': 'OLD 4000 → NEW 4300 (01/12/2026)'},
+    {'marque': 'Fresh', 'role': 'Upscale (Premium)', 'format': 'FRESH 33 cl CAN', 'vol': 0.33, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2650, 'pv_ds': 3200, 'pvc': 3500, 'commentaire': 'OLD 3500 → NEW 3500'},
 ]
 
 DATA_BG = [
@@ -482,40 +485,40 @@ DATA_BG = [
     {'marque': 'COCA', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 0, 'pv_ds': 0, 'pvc': 2000, 'commentaire': ''},
     {'marque': 'COCA', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 0, 'pv_ds': 0, 'pvc': 2500, 'commentaire': ''},
     {'marque': 'COCA', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 4480, 'pv_ds': 4480, 'pvc': 5000, 'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1080, 'pv_ds': 1300, 'pvc': 1500, 'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 1465, 'pv_ds': 1758, 'pvc': 2000, 'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1850, 'pv_ds': 2220, 'pvc': 2500, 'commentaire': 'PVA +150 / PVC inchangé'},
-    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 1200, 'pva': 875, 'pv_ds': 1050, 'pvc': 1200, 'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 3650, 'pv_ds': 4380, 'pvc': 5000, 'commentaire': ''},
-    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3000, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3000, 'commentaire': ''},
+    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1080, 'pv_ds': 1300, 'pvc': 1500, 'commentaire': 'OLD 1500 → NEW 1500'},
+    {'marque': 'WOCO', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 1465, 'pv_ds': 1758, 'pvc': 2000, 'commentaire': 'OLD 2000 → NEW 2000'},
+    {'marque': 'WOCO', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2700, 'pva': 1850, 'pv_ds': 2220, 'pvc': 2700, 'commentaire': 'OLD 2500 → NEW 2700 (01/12/2026)'},
+    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 1200, 'pva': 875, 'pv_ds': 1050, 'pvc': 1200, 'commentaire': 'OLD 1200 → NEW 1200'},
+    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 3650, 'pv_ds': 4380, 'pvc': 5000, 'commentaire': 'OLD 5000 → NEW 5000'},
+    {'marque': 'WOCO', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3000, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3000, 'commentaire': 'OLD 3000 → NEW 3000'},
     {'marque': 'FANTA', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35 (N°1 vente en col)', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1370, 'pv_ds': 1370, 'pvc': 1500, 'commentaire': ''},
     {'marque': 'FANTA', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 0, 'pv_ds': 0, 'pvc': 2000, 'commentaire': ''},
     {'marque': 'FANTA', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 4410, 'pv_ds': 4410, 'pvc': 5000, 'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1080, 'pv_ds': 1300, 'pvc': 1500, 'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 1465, 'pv_ds': 1758, 'pvc': 2000, 'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1850, 'pv_ds': 2220, 'pvc': 2500, 'commentaire': 'PVA +150 / PVC inchangé'},
-    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 1200, 'pva': 875, 'pv_ds': 1050, 'pvc': 1200, 'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 3650, 'pv_ds': 4380, 'pvc': 5000, 'commentaire': ''},
-    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3000, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3000, 'commentaire': ''},
-    {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 1800, 'pva': 875, 'pv_ds': 1050, 'pvc': 1200, 'commentaire': ''},
-    {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3500, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3000, 'commentaire': ''},
+    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1080, 'pv_ds': 1300, 'pvc': 1500, 'commentaire': 'OLD 1500 → NEW 1500'},
+    {'marque': 'CAPRICE', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 1465, 'pv_ds': 1758, 'pvc': 2000, 'commentaire': 'OLD 2000 → NEW 2000'},
+    {'marque': 'CAPRICE', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 2500, 'prop_pvf': 2700, 'pva': 1850, 'pv_ds': 2220, 'pvc': 2700, 'commentaire': 'OLD 2500 → NEW 2700 (01/12/2026)'},
+    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 1200, 'pva': 875, 'pv_ds': 1050, 'pvc': 1200, 'commentaire': 'OLD 1200 → NEW 1200'},
+    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 150', 'vol': 1.50, 'pvf': 5000, 'prop_pvf': 5000, 'pva': 3650, 'pv_ds': 4380, 'pvc': 5000, 'commentaire': 'OLD 5000 → NEW 5000'},
+    {'marque': 'CAPRICE', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3000, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3000, 'commentaire': 'OLD 3000 → NEW 3000'},
+    {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 2000, 'pva': 875, 'pv_ds': 1050, 'pvc': 2000, 'commentaire': 'OLD 1200 → NEW 2000 (01/12/2026)'},
+    {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3600, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3600, 'commentaire': 'OLD 3000 → NEW 3600 (01/12/2026)'},
 ]
 
 DATA_EAUX = [
-    {'marque': 'Cristal', 'role': 'Entry (Entrée de gamme)', 'format': 'Cristal 30 cl VER', 'vol': 0.30, 'pvf': 1500, 'prop_pvf': 2000, 'pva': 1130, 'pv_ds': 1350, 'pvc': 1500, 'commentaire': ''},
-    {'marque': 'Cristal', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristal 50 cl VER', 'vol': 0.50, 'pvf': 2200, 'prop_pvf': 3000, 'pva': 1600, 'pv_ds': 1752, 'pvc': 2200, 'commentaire': ''},
-    {'marque': 'Cristal', 'role': 'Upscale (Premium)', 'format': 'Cristal 100 cl VER', 'vol': 1.00, 'pvf': 3800, 'prop_pvf': 5000, 'pva': 2750, 'pv_ds': 3270, 'pvc': 3800, 'commentaire': ''},
-    {'marque': 'Cristal', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristal 150 cl PET', 'vol': 1.50, 'pvf': 5500, 'prop_pvf': 6500, 'pva': 4265, 'pv_ds': 5080, 'pvc': 5500, 'commentaire': ''},
+    {'marque': 'Cristal', 'role': 'Entry (Entrée de gamme)', 'format': 'Cristal 30 cl VER', 'vol': 0.30, 'pvf': 1500, 'prop_pvf': 2100, 'pva': 1130, 'pv_ds': 1350, 'pvc': 2100, 'commentaire': 'OLD 1500 → NEW 2100 (01/12/2026)'},
+    {'marque': 'Cristal', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristal 50 cl VER', 'vol': 0.50, 'pvf': 2200, 'prop_pvf': 3200, 'pva': 1600, 'pv_ds': 1752, 'pvc': 3200, 'commentaire': 'OLD 2200 → NEW 3200 (01/12/2026)'},
+    {'marque': 'Cristal', 'role': 'Upscale (Premium)', 'format': 'Cristal 100 cl VER', 'vol': 1.00, 'pvf': 3800, 'prop_pvf': 5200, 'pva': 2750, 'pv_ds': 3270, 'pvc': 5200, 'commentaire': 'OLD 3800 → NEW 5200 (01/12/2026)'},
+    {'marque': 'Cristal', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristal 150 cl PET', 'vol': 1.50, 'pvf': 5500, 'prop_pvf': 6700, 'pva': 4265, 'pv_ds': 5080, 'pvc': 6700, 'commentaire': 'OLD 5500 → NEW 6700 (01/12/2026)'},
     {'marque': 'RANOVISY', 'role': 'Entry (Entrée de gamme)', 'format': 'RANOVISY 33 PET', 'vol': 0.33, 'pvf': 1000, 'prop_pvf': 1000, 'pva': 570, 'pv_ds': 700, 'pvc': 1000, 'commentaire': ''},
     {'marque': 'RANOVISY', 'role': 'Frequency (Cœur de gamme)', 'format': 'RANOVISY 50 CL PET', 'vol': 0.50, 'pvf': 2300, 'prop_pvf': 2300, 'pva': 1800, 'pv_ds': 2000, 'pvc': 2300, 'commentaire': ''},
     {'marque': 'RANOVISY', 'role': 'Upsize (Grand format)', 'format': 'RANOVISY 75 PET', 'vol': 0.75, 'pvf': 1800, 'prop_pvf': 1800, 'pva': 1260, 'pv_ds': 1700, 'pvc': 1800, 'commentaire': ''},
     {'marque': 'VISY GASY', 'role': 'Entry (Entrée de gamme)', 'format': 'VISY GASY 60 PET', 'vol': 0.60, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1920, 'pv_ds': 2000, 'pvc': 2500, 'commentaire': ''},
     {'marque': 'VISY GASY', 'role': 'Entry (Entrée de gamme)', 'format': 'VISY GASY 100 PET', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3000, 'pva': 2640, 'pv_ds': 2750, 'pvc': 3000, 'commentaire': ''},
-    {'marque': 'Eau vive', 'role': 'Entry (Entrée de gamme)', 'format': 'Eau vive 50 cl PET', 'vol': 0.50, 'pvf': 1600, 'prop_pvf': 1600, 'pva': 1235, 'pv_ds': 1492, 'pvc': 1600, 'commentaire': ''},
-    {'marque': 'Eau vive', 'role': 'Frequency (Cœur de gamme)', 'format': 'Eau vive 150 cl PET', 'vol': 1.50, 'pvf': 3300, 'prop_pvf': 3300, 'pva': 2465, 'pv_ds': 2979, 'pvc': 3300, 'commentaire': ''},
-    {'marque': 'Eau vive', 'role': 'Frequency (Cœur de gamme)', 'format': 'Eau vive 50 cl VER', 'vol': 0.50, 'pvf': 2200, 'prop_pvf': 3000, 'pva': 1600, 'pv_ds': 1950, 'pvc': 2200, 'commentaire': ''},
-    {'marque': 'Cristalline', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristalline 100 cl PET', 'vol': 1.00, 'pvf': 2100, 'prop_pvf': 2200, 'pva': 1550, 'pv_ds': 1876, 'pvc': 2100, 'commentaire': '+ 100 PVC / + 150 PVQ'},
-    {'marque': 'Cristalline', 'role': 'Upsize (Grand format)', 'format': 'Cristalline 200 cl PET', 'vol': 2.00, 'pvf': 3600, 'prop_pvf': 3800, 'pva': 2680, 'pv_ds': 3240, 'pvc': 3600, 'commentaire': ''},
+    {'marque': 'Eau vive', 'role': 'Entry (Entrée de gamme)', 'format': 'Eau vive 50 cl PET', 'vol': 0.50, 'pvf': 1600, 'prop_pvf': 1600, 'pva': 1235, 'pv_ds': 1492, 'pvc': 1600, 'commentaire': 'OLD 1600 → NEW 1600'},
+    {'marque': 'Eau vive', 'role': 'Frequency (Cœur de gamme)', 'format': 'Eau vive 150 cl PET', 'vol': 1.50, 'pvf': 3300, 'prop_pvf': 3300, 'pva': 2465, 'pv_ds': 2979, 'pvc': 3300, 'commentaire': 'OLD 3300 → NEW 3300'},
+    {'marque': 'Eau vive', 'role': 'Frequency (Cœur de gamme)', 'format': 'Eau vive 50 cl VER', 'vol': 0.50, 'pvf': 2200, 'prop_pvf': 3200, 'pva': 1600, 'pv_ds': 1950, 'pvc': 3200, 'commentaire': 'OLD 2200 → NEW 3200 (01/12/2026)'},
+    {'marque': 'Cristalline', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristalline 100 cl PET', 'vol': 1.00, 'pvf': 2100, 'prop_pvf': 2300, 'pva': 1550, 'pv_ds': 1876, 'pvc': 2300, 'commentaire': 'OLD 2100 → NEW 2300 (01/12/2026)'},
+    {'marque': 'Cristalline', 'role': 'Upsize (Grand format)', 'format': 'Cristalline 200 cl PET', 'vol': 2.00, 'pvf': 3600, 'prop_pvf': 3900, 'pva': 2680, 'pv_ds': 3240, 'pvc': 3900, 'commentaire': 'OLD 3600 → NEW 3900 (01/12/2026)'},
     {'marque': 'OLYMPIKO', 'role': 'Entry (Entrée de gamme)', 'format': 'OLYMPIKO 50', 'vol': 0.50, 'pvf': 1200, 'prop_pvf': 1200, 'pva': 0, 'pv_ds': 1090, 'pvc': 1200, 'commentaire': ''},
     {'marque': 'OLYMPIKO', 'role': 'Frequency (Cœur de gamme)', 'format': 'OLYMPIKO 100', 'vol': 1.00, 'pvf': 1900, 'prop_pvf': 1900, 'pva': 1050, 'pv_ds': 1300, 'pvc': 1900, 'commentaire': ''},
     {'marque': 'OLYMPIKO', 'role': 'Upsize (Grand format)', 'format': 'OLYMPIKO 150', 'vol': 1.50, 'pvf': 2400, 'prop_pvf': 2400, 'pva': 1800, 'pv_ds': 2000, 'pvc': 2400, 'commentaire': ''},
@@ -527,10 +530,10 @@ DATA_EAUX = [
 DATA_ENERGY = [
     {'marque': 'Red Bull', 'role': 'Upscale (Premium)', 'format': 'CAN 25', 'vol': 0.25, 'pvf': 9900, 'prop_pvf': 9900, 'pva': 0, 'pv_ds': 0, 'pvc': 9900, 'commentaire': 'Exclusivement moderne trade'},
     {'marque': 'Monster', 'role': 'Upscale (Premium)', 'format': 'CAN 50', 'vol': 0.50, 'pvf': 9900, 'prop_pvf': 9900, 'pva': 0, 'pv_ds': 0, 'pvc': 9900, 'commentaire': 'Exclusivement moderne trade'},
-    {'marque': 'FOSA', 'role': 'Upscale (Premium)', 'format': 'CAN 50', 'vol': 0.50, 'pvf': 5000, 'prop_pvf': 5500, 'pva': 3830, 'pv_ds': 4596, 'pvc': 5000, 'commentaire': '414 PVA / 500 PVC'},
-    {'marque': 'XXL', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1750, 'pv_ds': 2100, 'pvc': 2500, 'commentaire': ''},
-    {'marque': 'XXL', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 35', 'vol': 0.35, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2600, 'pv_ds': 3120, 'pvc': 3500, 'commentaire': 'Réduction PET : -500Ar / Soit augmenter la FOSA à 7000Ar Vs Index P/L 140'},
-    {'marque': 'XXL', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4000, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4000, 'commentaire': 'Réduction PET : -500Ar / Soit augmenter la CAN Vs index P/L 140'},
+    {'marque': 'FOSA', 'role': 'Upscale (Premium)', 'format': 'CAN 50', 'vol': 0.50, 'pvf': 5000, 'prop_pvf': 5500, 'pva': 3830, 'pv_ds': 4596, 'pvc': 5500, 'commentaire': 'OLD 5000 → NEW 5500 (01/12/2026)'},
+    {'marque': 'XXL', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1750, 'pv_ds': 2100, 'pvc': 2500, 'commentaire': 'OLD 2500 → NEW 2500'},
+    {'marque': 'XXL', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 35', 'vol': 0.35, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2600, 'pv_ds': 3120, 'pvc': 3500, 'commentaire': 'OLD 3500 → NEW 3500'},
+    {'marque': 'XXL', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4000, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4000, 'commentaire': 'OLD 4000 → NEW 4000'},
     {'marque': 'DYNAMIC', 'role': 'Upscale (Premium)', 'format': 'CAN 25', 'vol': 0.25, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 3000, 'pv_ds': 3000, 'pvc': 3500, 'commentaire': ''},
     {'marque': 'BOOST VITALITY', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4000, 'pva': 3335, 'pv_ds': 3335, 'pvc': 4000, 'commentaire': ''},
 ]
@@ -702,6 +705,7 @@ def _normalize(s):
 # =============================================================================
 def compute(df, cfg):
     d = df.copy()
+    d['pvc'] = d['prop_pvf']
     vol_safe = d['vol'].replace(0, pd.NA)
     pvf_safe = d['pvf'].replace(0, pd.NA)
     d['p_litre'] = d['pvf'] / vol_safe
@@ -747,7 +751,7 @@ def _build_catalog_lookup():
                 'Format': item['format'],
                 'Vol': float(item['vol']),
                 'Emb': _detect_emballage(item['format']),
-                'PVC': float(item['pvc']),
+                'PVC': float(item['prop_pvf']),
                 'norm_fmt': _normalize(item['format']),
             })
     return pd.DataFrame(rows)
@@ -961,7 +965,7 @@ st.markdown(
         <div class="sop-hero-content">
             <div class="sop-eyebrow">● OBPPC BY PERF_CO ●</div>
             <h1 class="sop-hero-title">SIMULATEUR OBPPC</h1>
-            <p class="sop-hero-sub">Occasion–Brand–Pack–Price–Channel</p>
+            <p class="sop-hero-sub">Occasion–Brand–Pack–Price–Channel · PVF 2026 = OLD PVC · PVF 2027 = NEW PVC</p>
         </div>
         {star_logo_img_html("star-hero-logo")}
     </div>
@@ -992,7 +996,7 @@ st.markdown("### PAP — Prix d'Achat Produit")
 st.markdown(
     '<div class="pap-info">'
     '<b style="color:#5EEAD4;">💡 Logique PAP</b><br>'
-    '• <b>PAP min</b> = <b>PVC</b> (donnée OBPPC existante)<br>'
+    '• <b>PAP min</b> = <b>PVC</b> (NEW PVC 01/12/2026)<br>'
     '• <b>PAP max</b> = colonne <code>Prix de vente</code> du fichier '
     '<b>CR PANEL</b> (feuille <code>Saisie</code>), agrégée par SKU.'
     '</div>',
@@ -1063,12 +1067,12 @@ with pap_tab1:
             st.error(f"Erreur de lecture du fichier Excel : {e}")
 
 with pap_tab2:
-    st.caption("Saisissez les PAP max directement. Le PAP min est égal au PVC.")
+    st.caption("Saisissez les PAP max directement. Le PAP min est égal au PVC (NEW PVC).")
     pap_edit_rows = [{
         'marque': row['marque'],
         'format': row['format'],
-        'pvc': row['pvc'],
-        'pap_min': row['pvc'],
+        'pvc': row['prop_pvf'],
+        'pap_min': row['prop_pvf'],
         'pap_max': int(st.session_state.pap_max_data.get((row['marque'], row['format']), 0) or 0),
     } for _, row in df.iterrows()]
     pap_edit_df = pd.DataFrame(pap_edit_rows)
@@ -1077,7 +1081,7 @@ with pap_tab2:
         column_config={
             'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
             'format': st.column_config.TextColumn("Format", disabled=True, width=220),
-            'pvc': st.column_config.NumberColumn("PVC", disabled=True, format="%d", width=100),
+            'pvc': st.column_config.NumberColumn("PVC (NEW)", disabled=True, format="%d", width=100),
             'pap_min': st.column_config.NumberColumn("PAP min (=PVC)", disabled=True, format="%d", width=120),
             'pap_max': st.column_config.NumberColumn("PAP max (Ar)", min_value=0, step=50, format="%d", width=130),
         },
@@ -1100,11 +1104,11 @@ with st.expander("✏️ Éditer les prix", expanded=False):
         column_config={
             'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
             'format': st.column_config.TextColumn("Format", disabled=True, width=220),
-            'pvf': st.column_config.NumberColumn("PVF 2026", disabled=True, format="%d", width=100),
-            'prop_pvf': st.column_config.NumberColumn("PVF 2027", min_value=0, step=100, format="%d", width=110),
+            'pvf': st.column_config.NumberColumn("PVF 2026 (OLD PVC)", disabled=True, format="%d", width=120),
+            'prop_pvf': st.column_config.NumberColumn("PVF 2027 (NEW PVC)", min_value=0, step=100, format="%d", width=130),
             'pva': st.column_config.NumberColumn("PVA HT", min_value=0, step=10, format="%d", width=90),
             'pv_ds': st.column_config.NumberColumn("PV DS HT", min_value=0, step=10, format="%d", width=90),
-            'pvc': st.column_config.NumberColumn("PVC", min_value=0, step=10, format="%d", width=90),
+            'pvc': st.column_config.NumberColumn("PVC (NEW)", min_value=0, step=10, format="%d", width=90),
         },
         hide_index=True,
         width="stretch",
@@ -1351,8 +1355,8 @@ with tab1:
     html = [
         '<table class="obppc"><thead>',
         '<tr><th class="left" rowspan="2">Marque</th><th class="left" rowspan="2">Format</th>',
-        '<th class="group-2026" colspan="4">2026 — Référence</th>',
-        '<th class="group-2027" colspan="4">2027 — Projection</th>',
+        '<th class="group-2026" colspan="4">2026 — OLD PVC</th>',
+        '<th class="group-2027" colspan="4">2027 — NEW PVC</th>',
         '<th class="group-comment" rowspan="2">Commentaire</th></tr>',
         '<tr><th>PVF</th><th>P/L</th><th>Idx PVF</th><th>Idx P/L</th>',
         '<th>PVF</th><th>P/L</th><th>Idx P/L</th><th>Hausse</th></tr></thead><tbody>',
@@ -1447,7 +1451,7 @@ with tab3:
 
 with tab4:
     st.markdown("##### 📊 Tarifs — Matrice Marque × Format")
-    st.caption("Date de la dernière modification générale des tarifs : **Décembre 2025**")
+    st.caption("Mise à jour tarifaire STAR : **01/12/2026** (PVF 2026 = OLD PVC · PVF 2027 = NEW PVC)")
     st.caption("Ancien prix ~~barré~~ en haut · Nouveau prix 2027 en bas · Montants en **Ariary (Ar)**")
     brands_in_cat = sorted(df['marque'].unique())
 
@@ -1493,8 +1497,8 @@ with tab4:
     st.markdown(
         '<div style="margin-top:14px; font-size:0.72rem; color:#9CB4AA;">'
         '<b style="color:#FFFFFF;">Légende :</b> '
-        '<span style="color:#7C928D; text-decoration:line-through;">ancien prix 2026</span> '
-        '→ <span style="color:#34D399; font-weight:700;">nouveau prix 2027</span> '
+        '<span style="color:#7C928D; text-decoration:line-through;">OLD PVC (2026)</span> '
+        '→ <span style="color:#34D399; font-weight:700;">NEW PVC (2027)</span> '
         '· Montants en <b>Ariary</b>.</div>',
         unsafe_allow_html=True,
     )
@@ -1589,7 +1593,6 @@ with tab5:
                 all_brands = sorted(df_seg["Marque"].unique())
                 sel_brands = f2.multiselect("Filtrer par Marque", options=all_brands, default=all_brands, key="vol_filter_brand")
 
-                # Contrôles dédiés EXCLUSIVEMENT à la partie CA
                 ca_cumul_mode = f3.selectbox(
                     "Mode cumul CA",
                     options=["Pourcentage (%)", "Valeur CA (Ar)"],
@@ -1609,163 +1612,115 @@ with tab5:
                     agg_plot = (
                         df_plot.groupby("PVC", as_index=False)
                         .agg(Volume_col=("Volume_col", "sum"), Valeur_CA=("Valeur_CA", "sum"))
+                        .sort_values("PVC", ascending=True)
+                        .reset_index(drop=True)
                     )
                     total_vol = agg_plot["Volume_col"].sum()
                     total_val = agg_plot["Valeur_CA"].sum()
                     if total_vol <= 0:
-                        st.warning("Le volume total filtré est nul ou négatif.")
+                        st.warning("Le volume total filtré est nul.")
                     else:
-                        agg_plot["Part_Vol_Pct"] = agg_plot["Volume_col"] / total_vol * 100.0
-                        agg_plot["Part_Val_Pct"] = (agg_plot["Valeur_CA"] / total_val * 100.0) if total_val else 0.0
+                        agg_plot["Vol_pct"] = agg_plot["Volume_col"] / total_vol * 100.0
+                        agg_plot["Cumul_Vol_pct"] = agg_plot["Vol_pct"].cumsum()
 
-                        # 1. Cumul Volume (col) : indépendant des filtres CA (Gauche -> Droite en %)
-                        vol_cum = (
-                            agg_plot[["PVC", "Volume_col", "Part_Vol_Pct"]]
-                            .sort_values("PVC", ascending=True)
-                            .reset_index(drop=True)
-                        )
-                        vol_cum["Cumul_Vol_col"] = vol_cum["Volume_col"].cumsum()
-                        vol_cum["Cumul_Vol_Pct"] = vol_cum["Part_Vol_Pct"].cumsum()
-
-                        # 2. Cumul CA : piloté UNIQUEMENT par ca_cumul_dir et ca_cumul_mode
-                        ca_asc = ca_cumul_dir.startswith("Gauche")
-                        ca_cum = (
-                            agg_plot[["PVC", "Valeur_CA", "Part_Val_Pct"]]
-                            .sort_values("PVC", ascending=ca_asc)
-                            .reset_index(drop=True)
-                        )
-                        ca_cum["Cumul_Val_CA"] = ca_cum["Valeur_CA"].cumsum()
-                        ca_cum["Cumul_Val_Pct"] = ca_cum["Part_Val_Pct"].cumsum()
-
-                        plot_df = (
-                            vol_cum.merge(
-                                ca_cum[["PVC", "Cumul_Val_CA", "Cumul_Val_Pct"]],
-                                on="PVC",
-                                how="left",
-                            )
-                            .sort_values("PVC", ascending=True)
-                            .reset_index(drop=True)
-                        )
-
-                        y_vol = plot_df["Cumul_Vol_Pct"]
-                        y1_label = "Cumul Volume (% col)"
+                        if ca_cumul_dir == "Gauche → Droite":
+                            cumul_ca_val = agg_plot["Valeur_CA"].cumsum()
+                        else:
+                            cumul_ca_val = agg_plot["Valeur_CA"].iloc[::-1].cumsum().iloc[::-1]
 
                         if ca_cumul_mode == "Pourcentage (%)":
-                            y_val = plot_df["Cumul_Val_Pct"]
-                            y2_label = "Cumul Valeur CA (%)"
+                            agg_plot["Cumul_CA"] = cumul_ca_val / total_val * 100.0 if total_val > 0 else 0.0
+                            y2_label = "Cumul CA (%)"
                         else:
-                            y_val = plot_df["Cumul_Val_CA"]
-                            y2_label = "Cumul Valeur CA (Ar)"
+                            agg_plot["Cumul_CA"] = cumul_ca_val
+                            y2_label = "Cumul CA (Ar)"
 
-                        fig, ax1 = plt.subplots(figsize=(12, 5.4))
-                        fig.patch.set_facecolor("#FFFFFF")
-                        ax1.set_facecolor("#FFFFFF")
+                        plt.style.use("dark_background")
+                        fig, ax1 = plt.subplots(figsize=(11, 4.6))
+                        fig.patch.set_facecolor("#0B1718")
+                        ax1.set_facecolor("#0B1718")
+
+                        x_vals = agg_plot["PVC"].to_numpy()
+                        y_vol = agg_plot["Cumul_Vol_pct"].to_numpy()
+                        y_ca = agg_plot["Cumul_CA"].to_numpy()
+
+                        step_line = ax1.step(
+                            x_vals, y_vol, where="post",
+                            color="#5EEAD4", linewidth=2.4, label="Cumul Volume (% col, G → D)"
+                        )
+                        ax1.fill_between(x_vals, y_vol, step="post", color="#5EEAD4", alpha=0.14)
+                        ax1.set_xlabel("PVC (Ar)", color="#E8F0ED", fontsize=10)
+                        ax1.set_ylabel("Cumul Volume (% col)", color="#5EEAD4", fontsize=10)
+                        ax1.tick_params(axis="y", colors="#5EEAD4")
+                        ax1.tick_params(axis="x", colors="#E8F0ED")
+                        ax1.grid(axis="y", linestyle="--", alpha=0.2, color="#9CB4AA")
+                        ax1.xaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{int(v):,}".replace(",", " ")))
+
                         ax2 = ax1.twinx()
-
-                        l1 = ax1.step(
-                            plot_df["PVC"], y_vol, where="post",
-                            color="#25A9C9", linewidth=2.3, label="Cumul Volume (% col)",
+                        ca_line = ax2.step(
+                            x_vals, y_ca, where="post",
+                            color="#FBBF24", linewidth=2.2, linestyle="--",
+                            label=f"{y2_label} ({ca_cumul_dir})"
                         )
-                        ax1.scatter(plot_df["PVC"], y_vol, color="#25A9C9", s=28, zorder=4)
+                        ax2.set_ylabel(y2_label, color="#FBBF24", fontsize=10)
+                        ax2.tick_params(axis="y", colors="#FBBF24")
+                        if ca_cumul_mode == "Valeur CA (Ar)":
+                            ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v/1e6:.1f}M" if abs(v) >= 1e6 else f"{int(v):,}".replace(",", " ")))
 
-                        l2 = ax2.step(
-                            plot_df["PVC"], y_val, where="post",
-                            color="#CE2424", linewidth=2.2, linestyle="--",
-                            label=f"Cumul CA ({'%' if ca_cumul_mode == 'Pourcentage (%)' else 'Ar'})",
-                        )
-                        ax2.scatter(plot_df["PVC"], y_val, color="#CE2424", s=28, marker="D", zorder=4)
-
-                        for _, r in plot_df.iterrows():
-                            x_val = r["PVC"]
-                            yv = r["Cumul_Vol_Pct"]
-                            lbl = f"{x_val:,.0f} Ar; {yv:.2f}%".replace(",", " ")
-                            ax1.annotate(
-                                lbl, xy=(x_val, yv), xytext=(6, 4), textcoords="offset points",
-                                fontsize=7.5, color="#334155",
-                                bbox=dict(boxstyle="round,pad=0.18", facecolor="#FFFFFF", edgecolor="#CBD5E1", linewidth=0.7),
-                            )
-
-                        ax1.set_title("Cumul Star — Volume (% col) & CA", color="#334155", fontsize=13, pad=12)
-                        ax1.set_ylabel(y1_label, color="#25A9C9", fontsize=9.5)
-                        ax2.set_ylabel(y2_label, color="#CE2424", fontsize=9.5)
-
-                        ax1.set_ylim(0, 105)
-                        ax1.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=0))
-
-                        if ca_cumul_mode == "Pourcentage (%)":
-                            ax2.set_ylim(0, 105)
-                            ax2.yaxis.set_major_formatter(mticker.PercentFormatter(decimals=0))
-                        else:
-                            ax2.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:,.0f}".replace(",", " ")))
-
-                        ax1.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{int(x):,} Ar".replace(",", " ")))
-                        ax1.tick_params(colors="#475569", labelsize=8.5)
-                        ax2.tick_params(colors="#CE2424", labelsize=8.5)
-                        ax1.grid(True, which="major", color="#E2E8F0", linewidth=0.8)
-                        ax1.spines["top"].set_visible(False)
-                        ax2.spines["top"].set_visible(False)
-
-                        lines = l1 + l2
-                        labels = [line.get_label() for line in lines]
-                        ax1.legend(lines, labels, loc="lower center", bbox_to_anchor=(0.5, -0.22), ncol=2, frameon=False, fontsize=9)
+                        lines = step_line + ca_line
+                        labels = [l.get_label() for l in lines]
+                        ax1.legend(lines, labels, loc="upper left", facecolor="#111F21", edgecolor="#2D4040")
 
                         st.pyplot(fig, width="stretch")
                         plt.close(fig)
 
-                        detail_cols = [c for c in ["Segment", "Marque", "Article", "PVC", "Volume_col", "Valeur_CA"] if c in df_plot.columns]
-                        with st.expander("Voir le détail SKU & cumul CA"):
-                            st.dataframe(plot_df, width="stretch", hide_index=True)
-                            st.caption("Détail des lignes filtrées :")
-                            st.dataframe(df_plot[detail_cols], width="stretch", hide_index=True)
+                        st.dataframe(
+                            agg_plot.rename(columns={
+                                "PVC": "PVC (Ar)",
+                                "Volume_col": "Volume (col)",
+                                "Valeur_CA": "Valeur CA (Ar)",
+                                "Vol_pct": "Part Vol (%)",
+                                "Cumul_Vol_pct": "Cumul Vol (%)",
+                                "Cumul_CA": y2_label,
+                            }),
+                            width="stretch",
+                            hide_index=True,
+                        )
         except Exception as e:
-            st.error(f"Erreur lors de la lecture du fichier : {e}")
-    else:
-        st.info("Chargez `data - 2026-12-21T144827.464.xlsx` (ou un fichier CSV/Excel) pour afficher le graphe en escalier.")
+            st.error(f"Erreur lors du traitement du fichier Volume / SKU : {e}")
 
 # =============================================================================
-# EXPORT CSV
+# EXPORT
 # =============================================================================
 st.markdown("---")
-export = d[[
+export_df = d[[
     'marque', 'type', 'role', 'format', 'vol',
     'pvf', 'p_litre', 'idx_pvf', 'idx_pl',
-    'prop_pvf', 'prop_p_litre', 'idx_pl_prop',
-    'hausse', 'hausse_pct',
+    'prop_pvf', 'prop_p_litre', 'idx_pl_prop', 'hausse', 'hausse_pct',
     'pva', 'pv_ds', 'marge_ds', 'marge_ds_pct',
-    'pvc', 'pap_min', 'pap_max',
-    'marge_pdv_pap_min', 'marge_pdv_pap_min_pct',
-    'marge_pdv_pap_max', 'marge_pdv_pap_max_pct',
+    'pvc', 'pap_min', 'pap_max', 'marge_pdv_pap_max', 'marge_pdv_pap_max_pct',
     'pva_2027', 'pv_ds_2027', 'marge_ds_2027', 'marge_ds_2027_pct',
     'pvc_2027', 'marge_pdv_2027', 'marge_pdv_2027_pct',
     'statut', 'commentaire',
 ]].copy()
 
-export = export.rename(columns={
-    'marque': 'Marque', 'type': 'Type', 'role': 'Rôle OBPPC',
-    'format': 'Format', 'vol': 'Volume (L)',
-    'pvf': 'PVF 2026', 'p_litre': 'P/L 2026',
-    'idx_pvf': 'Idx PVF', 'idx_pl': 'Idx P/L',
-    'prop_pvf': 'PVF 2027', 'prop_p_litre': 'P/L 2027',
-    'idx_pl_prop': 'Idx P/L 2027',
-    'hausse': 'Hausse (Ar)', 'hausse_pct': 'Hausse %',
-    'pva': 'PVA 2026', 'pv_ds': 'PV DS 2026',
-    'marge_ds': 'Marge DS', 'marge_ds_pct': 'Taux DS',
-    'pvc': 'PVC 2026',
-    'pap_min': 'PAP min', 'pap_max': 'PAP max',
-    'marge_pdv_pap_min': 'Marge PDV/PAP min',
-    'marge_pdv_pap_min_pct': 'Taux PDV/PAP min',
-    'marge_pdv_pap_max': 'Marge PDV/PAP max',
-    'marge_pdv_pap_max_pct': 'Taux PDV/PAP max',
-    'pva_2027': 'PVA 2027', 'pv_ds_2027': 'PV DS 2027',
-    'marge_ds_2027': 'Marge DS 2027', 'marge_ds_2027_pct': 'Taux DS 2027',
-    'pvc_2027': 'PVC 2027', 'marge_pdv_2027': 'Marge PDV 2027',
-    'marge_pdv_2027_pct': 'Taux PDV 2027',
-    'statut': 'Statut', 'commentaire': 'Commentaire',
-})
-
-st.download_button(
-    f"📥 Télécharger {cat_key} (CSV)",
-    data=export.to_csv(index=False).encode('utf-8'),
-    file_name=f"simulateur_obppc_{cat_key.lower()}.csv",
-    mime="text/csv",
-)
+c_exp1, c_exp2 = st.columns(2)
+with c_exp1:
+    st.download_button(
+        "📥 Exporter CSV",
+        data=export_df.to_csv(index=False, sep=';').encode('utf-8-sig'),
+        file_name=f"OBPPC_{cat_key}_2027.csv",
+        mime="text/csv",
+        width="stretch",
+    )
+with c_exp2:
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine='openpyxl') as writer:
+        export_df.to_excel(writer, sheet_name=f"OBPPC_{cat_key}", index=False)
+    st.download_button(
+        "📥 Exporter Excel",
+        data=buf.getvalue(),
+        file_name=f"OBPPC_{cat_key}_2027.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        width="stretch",
+    )
