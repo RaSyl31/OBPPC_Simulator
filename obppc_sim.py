@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
@@ -1604,10 +1605,11 @@ with tab5:
                     key="ca_cumul_dir_select",
                 )
 
-                lbl_c1, lbl_c2, lbl_c3 = st.columns([1.2, 1.2, 1.6])
+                lbl_c1, lbl_c2, lbl_c3, lbl_c4 = st.columns([1.1, 1.1, 1.2, 1.6])
                 show_vol_labels = lbl_c1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
                 show_ca_labels = lbl_c2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
-                min_step_pct = lbl_c3.slider(
+                highlight_cross = lbl_c3.checkbox("Mettre en évidence le croisement", value=True, key="highlight_cross")
+                min_step_pct = lbl_c4.slider(
                     "Seuil d'affichage des étiquettes (% de variation)",
                     min_value=0.0, max_value=15.0, value=3.0, step=0.5,
                     key="label_min_step_pct",
@@ -1644,14 +1646,18 @@ with tab5:
                             agg_plot["Cumul_CA"] = cumul_ca_val
                             y2_label = "Cumul CA (Ar)"
 
+                        def _fmt_prix_court(p):
+                            p_int = int(round(p))
+                            return f"{p_int:,}".replace(",", " ")
+
                         plt.style.use("dark_background")
-                        fig, ax1 = plt.subplots(figsize=(12, 5.2))
+                        fig, ax1 = plt.subplots(figsize=(12.8, 5.6))
                         fig.patch.set_facecolor("#0B1718")
                         ax1.set_facecolor("#0B1718")
 
-                        x_vals = agg_plot["PVC"].to_numpy()
-                        y_vol = agg_plot["Cumul_Vol_pct"].to_numpy()
-                        y_ca = agg_plot["Cumul_CA"].to_numpy()
+                        x_vals = agg_plot["PVC"].to_numpy(dtype=float)
+                        y_vol = agg_plot["Cumul_Vol_pct"].to_numpy(dtype=float)
+                        y_ca = agg_plot["Cumul_CA"].to_numpy(dtype=float)
 
                         step_line = ax1.step(
                             x_vals, y_vol, where="post",
@@ -1680,25 +1686,42 @@ with tab5:
                                 )
                             )
 
-                        # Étiquettes de données filtrées par variation significative
+                        # Détection exacte du croisement sur les segments en escalier (where="post")
+                        crossings = []
+                        if ca_cumul_mode == "Pourcentage (%)" and len(x_vals) > 1:
+                            for i in range(len(x_vals) - 1):
+                                x0, x1 = x_vals[i], x_vals[i + 1]
+                                if x1 <= x0:
+                                    continue
+                                d0 = y_vol[i] - y_ca[i]
+                                d1 = y_vol[i + 1] - y_ca[i + 1]
+                                if d0 == 0:
+                                    crossings.append((x0, y_vol[i]))
+                                elif (d0 < 0 and d1 > 0) or (d0 > 0 and d1 < 0):
+                                    y_mid = 0.5 * (y_vol[i + 1] + y_ca[i + 1])
+                                    crossings.append((x1, y_mid))
+
+                        # Étiquettes Volume + Prix à côté du %
                         n_pts = len(agg_plot)
                         if show_vol_labels:
                             last_v = None
                             for i, (xv, yv, dv) in enumerate(zip(x_vals, y_vol, agg_plot["Vol_pct"])):
                                 is_edge = i in (0, n_pts - 1)
                                 if is_edge or dv >= min_step_pct or (last_v is None or abs(yv - last_v) >= min_step_pct):
-                                    offset_y = -11 if yv > 94 else 6
+                                    offset_y = -13 if yv > 93 else 7
+                                    lbl_vol = f"{yv:.0f}% · {_fmt_prix_court(xv)}"
                                     ax1.annotate(
-                                        f"{yv:.0f}%",
+                                        lbl_vol,
                                         xy=(xv, yv),
                                         xytext=(0, offset_y),
                                         textcoords="offset points",
                                         ha="center", va="bottom" if offset_y > 0 else "top",
-                                        fontsize=7.5, fontweight="bold", color="#5EEAD4",
-                                        bbox=dict(boxstyle="round,pad=0.15", fc="#0B1718", ec="none", alpha=0.75),
+                                        fontsize=7.2, fontweight="bold", color="#5EEAD4",
+                                        bbox=dict(boxstyle="round,pad=0.18", fc="#0B1718", ec="#5EEAD4", lw=0.4, alpha=0.88),
                                     )
                                     last_v = yv
 
+                        # Étiquettes CA + Prix à côté du %
                         if show_ca_labels:
                             ca_max = float(np.max(np.abs(y_ca))) if len(y_ca) else 1.0
                             ca_max = ca_max if ca_max > 0 else 1.0
@@ -1707,38 +1730,68 @@ with tab5:
                                 rel_delta = 100.0 if last_c is None else abs(yc - last_c) / ca_max * 100.0
                                 is_edge = i in (0, n_pts - 1)
                                 if is_edge or rel_delta >= min_step_pct:
-                                    lbl_txt = f"{yc:.0f}%" if ca_cumul_mode == "Pourcentage (%)" else (
-                                        f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k"
-                                    )
-                                    offset_y = -12 if (yc / ca_max) > 0.92 else 7
+                                    if ca_cumul_mode == "Pourcentage (%)":
+                                        lbl_ca = f"{yc:.0f}% · {_fmt_prix_court(xv)}"
+                                    else:
+                                        ca_short = f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k"
+                                        lbl_ca = f"{ca_short} · {_fmt_prix_court(xv)}"
+                                    offset_y = -13 if (yc / ca_max) > 0.91 else 8
                                     ax2.annotate(
-                                        lbl_txt,
+                                        lbl_ca,
                                         xy=(xv, yc),
                                         xytext=(0, offset_y),
                                         textcoords="offset points",
                                         ha="center", va="bottom" if offset_y > 0 else "top",
-                                        fontsize=7.5, fontweight="bold", color="#FBBF24",
-                                        bbox=dict(boxstyle="round,pad=0.15", fc="#0B1718", ec="none", alpha=0.75),
+                                        fontsize=7.2, fontweight="bold", color="#FBBF24",
+                                        bbox=dict(boxstyle="round,pad=0.18", fc="#0B1718", ec="#FBBF24", lw=0.4, alpha=0.88),
                                     )
                                     last_c = yc
 
-                        # Marge haute pour éviter toute collision avec la légende
-                        ax1.set_ylim(0, max(108, float(np.max(y_vol)) * 1.10))
+                        # Mise en évidence du croisement
+                        if highlight_cross and crossings:
+                            for idx_c, (xc, yc) in enumerate(crossings):
+                                ax1.axvline(xc, color="#FF4D4D", linestyle=":", linewidth=1.6, alpha=0.9)
+                                ax1.scatter([xc], [yc], s=180, facecolors="none", edgecolors="#FF4D4D", linewidths=2.2, zorder=6)
+                                ax1.scatter([xc], [yc], s=48, color="#FF4D4D", zorder=7)
+                                y_text = min(96.0, max(12.0, yc + (14.0 if idx_c % 2 == 0 else -18.0)))
+                                ax1.annotate(
+                                    f"Croisement · {_fmt_prix_court(xc)} Ar ({yc:.0f}%)",
+                                    xy=(xc, yc),
+                                    xytext=(14, y_text - yc),
+                                    textcoords="offset points",
+                                    ha="left", va="center",
+                                    fontsize=8.2, fontweight="bold", color="#FFFFFF",
+                                    arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.4),
+                                    bbox=dict(boxstyle="round,pad=0.32", fc="#2A0E12", ec="#FF4D4D", lw=1.2),
+                                    zorder=8,
+                                )
+
+                        ax1.set_ylim(0, max(110, float(np.max(y_vol)) * 1.12))
                         if ca_cumul_mode == "Pourcentage (%)":
-                            ax2.set_ylim(0, max(108, float(np.max(y_ca)) * 1.10))
+                            ax2.set_ylim(0, max(110, float(np.max(y_ca)) * 1.12))
 
                         lines = step_line + ca_line
                         labels = [l.get_label() for l in lines]
+                        if highlight_cross and crossings:
+                            lines.append(Line2D([0], [0], marker="o", color="none", markerfacecolor="#FF4D4D", markeredgecolor="#FFFFFF", markersize=7))
+                            labels.append("Croisement Volume / CA")
+
                         ax1.legend(
                             lines, labels,
                             loc="lower center", bbox_to_anchor=(0.5, 1.02),
-                            ncol=2, frameon=True,
-                            facecolor="#111F21", edgecolor="#2D4040",
+                            ncol=3 if (highlight_cross and crossings) else 2,
+                            frameon=True, facecolor="#111F21", edgecolor="#2D4040",
                         )
 
                         fig.tight_layout()
                         st.pyplot(fig, width="stretch")
                         plt.close(fig)
+
+                        if crossings:
+                            resume = " | ".join(
+                                f"**{_fmt_prix_court(xc)} Ar** (~{yc:.0f}%)" for xc, yc in crossings
+                            )
+                            st.info(f"🎯 Point(s) de croisement détecté(s) : {resume}")
 
                         st.dataframe(
                             agg_plot.rename(columns={
