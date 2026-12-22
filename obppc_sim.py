@@ -291,15 +291,6 @@ st.markdown(
             text-transform: uppercase;
         }
 
-        .tag {
-            display: inline-block; padding: 2px 6px; border-radius: 4px;
-            font-size: 0.60rem; font-weight: 700; letter-spacing: 0.06em;
-            text-transform: uppercase;
-        }
-
-        .tag-star { background: #CE2424; color: #fff; }
-        .tag-comp { background: #2D3E40; color: #E6F2EC; }
-
         .role-dot {
             display: inline-block; width: 7px; height: 7px;
             border-radius: 50%; margin-right: 6px; vertical-align: middle;
@@ -343,54 +334,27 @@ st.markdown(
 # MAPPING MARQUE → FICHIER LOGO
 # =============================================================================
 LOGO_FILES = {
-    'Beaufort': 'beaufort.png',
-    'Gold': 'gold.png',
-    'THB': 'thb.png',
-    'Queen': 'queen.png',
-    'Fresh': 'fresh.png',
-    'COCA': 'coca.png',
-    'WOCO': 'woco.png',
-    'FANTA': 'fanta.png',
-    'CAPRICE': 'caprice.png',
-    'TONIC': 'tonic.png',
-    'Cristal': 'cristal.png',
-    'RANOVISY': 'ranovisy.png',
-    'VISY GASY': 'visy_gasy.png',
-    'Eau vive': 'eau_vive.png',
-    'Cristalline': 'cristalline.png',
-    'OLYMPIKO': 'olympiko.png',
-    'NATUR EAU': 'natur_eau.png',
-    'Red Bull': 'red_bull.png',
-    'Monster': 'monster.png',
-    'FOSA': 'fosa.png',
-    'XXL': 'xxl.png',
-    'DYNAMIC': 'dynamic.png',
+    'Beaufort': 'beaufort.png', 'Gold': 'gold.png', 'THB': 'thb.png', 'Queen': 'queen.png',
+    'Fresh': 'fresh.png', 'COCA': 'coca.png', 'WOCO': 'woco.png', 'FANTA': 'fanta.png',
+    'CAPRICE': 'caprice.png', 'TONIC': 'tonic.png', 'Cristal': 'cristal.png', 'RANOVISY': 'ranovisy.png',
+    'VISY GASY': 'visy_gasy.png', 'Eau vive': 'eau_vive.png', 'Cristalline': 'cristalline.png',
+    'OLYMPIKO': 'olympiko.png', 'NATUR EAU': 'natur_eau.png', 'Red Bull': 'red_bull.png',
+    'Monster': 'monster.png', 'FOSA': 'fosa.png', 'XXL': 'xxl.png', 'DYNAMIC': 'dynamic.png',
     'BOOST VITALITY': 'boost_vitality.png',
 }
 
 BRAND_LOGOS = {
-    'Beaufort': {'color': '#c9a227', 'init': 'B'},
-    'Gold': {'color': '#d4a017', 'init': 'G'},
-    'THB': {'color': '#0e7490', 'init': 'T'},
-    'Queen': {'color': '#9d174d', 'init': 'Q'},
-    'Fresh': {'color': '#16a34a', 'init': 'F'},
-    'COCA': {'color': '#dc2626', 'init': 'C'},
-    'WOCO': {'color': '#7c3aed', 'init': 'W'},
-    'FANTA': {'color': '#ea580c', 'init': 'F'},
-    'CAPRICE': {'color': '#db2777', 'init': 'C'},
-    'TONIC': {'color': '#0891b2', 'init': 'T'},
-    'Cristal': {'color': '#0284c7', 'init': 'C'},
-    'RANOVISY': {'color': '#2563eb', 'init': 'R'},
-    'VISY GASY': {'color': '#059669', 'init': 'V'},
-    'Eau vive': {'color': '#0ea5e9', 'init': 'E'},
-    'Cristalline': {'color': '#38bdf8', 'init': 'C'},
-    'OLYMPIKO': {'color': '#1d4ed8', 'init': 'O'},
-    'NATUR EAU': {'color': '#65a30d', 'init': 'N'},
-    'Red Bull': {'color': '#1e3a8a', 'init': 'RB'},
-    'Monster': {'color': '#166534', 'init': 'M'},
-    'FOSA': {'color': '#b91c1c', 'init': 'F'},
-    'XXL': {'color': '#7c2d12', 'init': 'X'},
-    'DYNAMIC': {'color': '#a21caf', 'init': 'D'},
+    'Beaufort': {'color': '#c9a227', 'init': 'B'}, 'Gold': {'color': '#d4a017', 'init': 'G'},
+    'THB': {'color': '#0e7490', 'init': 'T'}, 'Queen': {'color': '#9d174d', 'init': 'Q'},
+    'Fresh': {'color': '#16a34a', 'init': 'F'}, 'COCA': {'color': '#dc2626', 'init': 'C'},
+    'WOCO': {'color': '#7c3aed', 'init': 'W'}, 'FANTA': {'color': '#ea580c', 'init': 'F'},
+    'CAPRICE': {'color': '#db2777', 'init': 'C'}, 'TONIC': {'color': '#0891b2', 'init': 'T'},
+    'Cristal': {'color': '#0284c7', 'init': 'C'}, 'RANOVISY': {'color': '#2563eb', 'init': 'R'},
+    'VISY GASY': {'color': '#059669', 'init': 'V'}, 'Eau vive': {'color': '#0ea5e9', 'init': 'E'},
+    'Cristalline': {'color': '#38bdf8', 'init': 'C'}, 'OLYMPIKO': {'color': '#1d4ed8', 'init': 'O'},
+    'NATUR EAU': {'color': '#65a30d', 'init': 'N'}, 'Red Bull': {'color': '#1e3a8a', 'init': 'RB'},
+    'Monster': {'color': '#166534', 'init': 'M'}, 'FOSA': {'color': '#b91c1c', 'init': 'F'},
+    'XXL': {'color': '#7c2d12', 'init': 'X'}, 'DYNAMIC': {'color': '#a21caf', 'init': 'D'},
     'BOOST VITALITY': {'color': '#ca8a04', 'init': 'B'},
 }
 
@@ -427,10 +391,7 @@ def star_logo_img_html(css_class="star-hero-logo"):
     b64 = _load_star_logo_b64()
     if b64:
         return f'<img class="{css_class}" src="data:image/png;base64,{b64}" alt="Logo STAR" />'
-    return (
-        f'<div class="{css_class}" style="display:flex;align-items:center;justify-content:center;'
-        f'color:#CE2424;font-weight:800;font-size:1.35rem;letter-spacing:0.08em;">STAR</div>'
-    )
+    return f'<div class="{css_class}" style="display:flex;align-items:center;justify-content:center;color:#CE2424;font-weight:800;font-size:1.35rem;letter-spacing:0.08em;">STAR</div>'
 
 
 def brand_logo_html(marque):
@@ -604,12 +565,6 @@ def brand_name_html(marque, star_brands):
     return f'{logo}{name}'
 
 
-def brand_tag(marque, star_brands):
-    if star_brands is None or marque in star_brands:
-        return '<span class="tag tag-star">STAR</span>'
-    return '<span class="tag tag-comp">CONCUR</span>'
-
-
 def _detect_emballage(format_str):
     f = str(format_str).upper()
     if 'FUT' in f: return 'FUT'
@@ -652,6 +607,27 @@ def _parse_yoy_series(series):
         yoy_num = yoy_num * 100.0
     yoy_num = yoy_num.where((yoy_num >= -100.0) & (yoy_num <= 1000.0), np.nan)
     return yoy_num
+
+
+def _find_intersections(x_vals, y1, y2):
+    """Détecte les intersections entre deux courbes en escalier/linéaires par interpolation exacte."""
+    crossings = []
+    if len(x_vals) < 2:
+        return crossings
+    for i in range(len(x_vals) - 1):
+        x0, x1 = float(x_vals[i]), float(x_vals[i + 1])
+        if x1 <= x0:
+            continue
+        d0 = float(y1[i] - y2[i])
+        d1 = float(y1[i + 1] - y2[i + 1])
+        if d0 == 0.0:
+            crossings.append((x0, float(y1[i])))
+        elif (d0 < 0.0 and d1 > 0.0) or (d0 > 0.0 and d1 < 0.0):
+            t = abs(d0) / (abs(d0) + abs(d1))
+            xc = x0 + t * (x1 - x0)
+            yc = float(y1[i]) + t * float(y1[i + 1] - y1[i])
+            crossings.append((xc, yc))
+    return crossings
 
 
 def compute(df, cfg):
@@ -1214,7 +1190,7 @@ with tab5:
             show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
             show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
             show_yoy = c_opt3.checkbox("Afficher YoY moyen (PVC)", value=True, key="show_yoy_labels")
-            highlight_cross = c_opt4.checkbox("Mettre en évidence le croisement", value=True, key="highlight_cross")
+            highlight_cross = c_opt4.checkbox("Mettre en évidence l'intersection", value=True, key="highlight_cross")
 
             df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
             if not df_plot.empty:
@@ -1254,14 +1230,7 @@ with tab5:
                 ax2.set_ylabel(y2_label, color="#FBBF24")
                 ax2.tick_params(axis="y", colors="#FBBF24")
 
-                crossings = []
-                if ca_cumul_mode == "Pourcentage (%)" and len(x_vals) > 1:
-                    for i in range(len(x_vals) - 1):
-                        d0, d1 = y_vol[i] - y_ca[i], y_vol[i + 1] - y_ca[i + 1]
-                        if d0 == 0:
-                            crossings.append((x_vals[i], y_vol[i]))
-                        elif (d0 < 0 and d1 > 0) or (d0 > 0 and d1 < 0):
-                            crossings.append((x_vals[i + 1], 0.5 * (y_vol[i + 1] + y_ca[i + 1])))
+                crossings = _find_intersections(x_vals, y_vol, y_ca) if ca_cumul_mode == "Pourcentage (%)" else []
 
                 def _fmt_yoy_clean(v):
                     return "—" if pd.isna(v) else f"{v:+.1f}%"
@@ -1289,10 +1258,20 @@ with tab5:
 
                 if highlight_cross and crossings:
                     for idx_c, (xc, yc) in enumerate(crossings):
-                        ax1.axvline(xc, color="#FF4D4D", linestyle=":", linewidth=1.6, alpha=0.9)
-                        ax1.scatter([xc], [yc], s=180, facecolors="none", edgecolors="#FF4D4D", linewidths=2.2, zorder=7)
-                        ax1.scatter([xc], [yc], s=48, color="#FF4D4D", zorder=8)
-                        ax1.annotate(f"Croisement · {int(xc):,} Ar ({yc:.0f}%)".replace(",", " "), xy=(xc, yc), xytext=(14, 14 if idx_c % 2 == 0 else -20), textcoords="offset points", ha="left", va="center", fontsize=8.2, fontweight="bold", color="#FFFFFF", arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.4), bbox=dict(boxstyle="round,pad=0.32", fc="#2A0E12", ec="#FF4D4D", lw=1.2), zorder=9)
+                        ax1.axvline(xc, color="#FF4D4D", linestyle=":", linewidth=1.8, alpha=0.95, zorder=4)
+                        ax1.scatter([xc], [yc], s=260, facecolors="none", edgecolors="#FF4D4D", linewidths=2.5, zorder=8)
+                        ax1.scatter([xc], [yc], s=65, color="#FF4D4D", edgecolors="#FFFFFF", linewidths=1.0, zorder=9)
+                        ax1.annotate(
+                            f"Intersection · {int(round(xc)):,} Ar ({yc:.1f}%)".replace(",", " "),
+                            xy=(xc, yc),
+                            xytext=(18, 22 if idx_c % 2 == 0 else -26),
+                            textcoords="offset points",
+                            ha="left", va="center",
+                            fontsize=8.6, fontweight="bold", color="#FFFFFF",
+                            arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.6),
+                            bbox=dict(boxstyle="round,pad=0.35", fc="#3B0D14", ec="#FF4D4D", lw=1.4),
+                            zorder=10,
+                        )
 
                 ax1.set_ylim(0, max(118, float(np.max(y_vol)) * 1.18))
                 if ca_cumul_mode == "Pourcentage (%)":
@@ -1301,12 +1280,16 @@ with tab5:
                 lines = step_line + ca_line
                 labels = [l.get_label() for l in lines]
                 if highlight_cross and crossings:
-                    lines.append(Line2D([0], [0], marker="o", color="none", markerfacecolor="#FF4D4D", markeredgecolor="#FFFFFF", markersize=7))
-                    labels.append("Croisement Volume / CA")
+                    lines.append(Line2D([0], [0], marker="o", color="none", markerfacecolor="#FF4D4D", markeredgecolor="#FFFFFF", markersize=8))
+                    labels.append("Intersection Volume / CA")
                 ax1.legend(lines, labels, loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3 if (highlight_cross and crossings) else 2, frameon=True, facecolor="#111F21", edgecolor="#2D4040")
                 fig.tight_layout()
                 st.pyplot(fig, width="stretch")
                 plt.close(fig)
+
+                if crossings:
+                    resume = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings)
+                    st.info(f"🎯 Intersection détectée : {resume}")
 
                 st.dataframe(agg_plot.rename(columns={"PVC": "PVC (Ar)", "Volume_col": "Volume (col)", "Valeur_CA": "Valeur CA (Ar)", "YoY_moy_pct": "YoY moyen PVC (%)", "Vol_pct": "Part Vol (%)", "Cumul_Vol_pct": "Cumul Vol (%)", "Cumul_CA": y2_label}), width="stretch", hide_index=True)
 
