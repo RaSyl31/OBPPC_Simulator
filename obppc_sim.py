@@ -707,6 +707,7 @@ def compute(df, cfg):
     d['marge_pdv_2027_pct'] = d['marge_pdv_2027'] / d['pv_ds_2027'].replace(0, pd.NA)
     d['role_simple'] = d['role'].apply(role_simple)
     d['statut'] = d.apply(lambda r: status_from_idx(r['idx_pl'], r['role_simple']), axis=1)
+    d['statut_prop'] = d.apply(lambda r: status_from_idx(r['idx_pl_prop'], r['role_simple']), axis=1)
     d['type'] = 'STAR' if cfg['star_brands'] is None else d['marque'].apply(lambda m: 'STAR' if m in cfg['star_brands'] else 'Concurrent')
     return d
 
@@ -1064,15 +1065,18 @@ st.markdown(kpi_html, unsafe_allow_html=True)
 
 st.markdown("### Vue d'ensemble")
 html = [
-    '<table class="obppc"><thead><tr>',
+    '<div class="obppc-wrap"><table class="obppc"><thead><tr>',
     '<th class="left">Marque</th><th class="left">Rôle</th><th class="left">Format</th>',
-    '<th>Vol (L)</th><th>OLD PVC</th><th>P/L OLD PVC</th><th>Index P/L</th>',
-    '<th>NEW PVC</th><th>Hausse</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th>',
+    '<th>Vol (L)</th><th>OLD PVC</th><th>P/L OLD PVC</th><th>Index P/L OLD</th>',
+    '<th>NEW PVC</th><th>Index P/L NEW</th><th>Hausse</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th>',
     '</tr></thead><tbody>',
 ]
 for _, row in d.iterrows():
     color = ROLE_COLORS.get(row['role'], '#64748b')
-    statut_cls = 'ok' if row['statut'] == 'OK' else 'ko'
+    statut_cls = 'ok' if row['statut'] == 'OK' else ('ko' if row['statut'] == 'KO' else 'muted')
+    statut_prop_cls = 'ok' if row['statut_prop'] == 'OK' else ('ko' if row['statut_prop'] == 'KO' else 'muted')
+    dot_old = ' ●' if row['statut'] in ('OK', 'KO') else ''
+    dot_new = ' ●' if row['statut_prop'] in ('OK', 'KO') else ''
     hp_val = row['hausse_pct']
     if pd.notna(hp_val):
         hp = float(hp_val) * 100
@@ -1084,15 +1088,17 @@ for _, row in d.iterrows():
     marge_pap = safe_pct(row['marge_pdv_pap_max_pct']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
     html.append(
         '<tr>'
-        f'<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
-        f'<td class="left"><span class="role-dot" style="background:{color};"></span>{row["role"]}</td>'
-        f'<td class="left">{row["format"]}</td><td class="center">{row["vol"]:.2f}</td>'
-        f'<td class="bold">{fmt(row["pvf"])}</td><td>{fmt(row["p_litre"])}</td>'
-        f'<td class="{statut_cls}">{fmt(row["idx_pl"])} ●</td><td class="bold">{fmt(row["prop_pvf"])}</td>'
-        f'<td style="color:{hausse_color};">{hausse_txt}</td><td>{fmt(row["pap_min"])}</td>'
-        f'<td>{pap_max_txt}</td><td class="muted">{marge_pap}</td></tr>'
+        f'<td class="left bold nowrap">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
+        f'<td class="left nowrap"><span class="role-dot" style="background:{color};"></span>{row["role"]}</td>'
+        f'<td class="left nowrap">{row["format"]}</td><td class="center nowrap">{row["vol"]:.2f}</td>'
+        f'<td class="bold nowrap">{fmt(row["pvf"])}</td><td class="nowrap">{fmt(row["p_litre"])}</td>'
+        f'<td class="{statut_cls} nowrap">{fmt(row["idx_pl"])}{dot_old}</td>'
+        f'<td class="bold nowrap">{fmt(row["prop_pvf"])}</td>'
+        f'<td class="{statut_prop_cls} nowrap">{fmt(row["idx_pl_prop"])}{dot_new}</td>'
+        f'<td class="nowrap" style="color:{hausse_color};">{hausse_txt}</td><td class="nowrap">{fmt(row["pap_min"])}</td>'
+        f'<td class="nowrap">{pap_max_txt}</td><td class="muted nowrap">{marge_pap}</td></tr>'
     )
-html.append('</tbody></table>')
+html.append('</tbody></table></div>')
 st.markdown(''.join(html), unsafe_allow_html=True)
 
 # =============================================================================
@@ -1113,7 +1119,8 @@ with tab1:
         '<th>NEW PVC</th><th>P/L</th><th>Idx P/L</th><th>Hausse</th></tr></thead><tbody>',
     ]
     for _, row in d.iterrows():
-        statut_cls = 'ok' if row['statut'] == 'OK' else 'ko'
+        statut_cls = 'ok' if row['statut'] == 'OK' else ('ko' if row['statut'] == 'KO' else 'muted')
+        statut_prop_cls = 'ok' if row['statut_prop'] == 'OK' else ('ko' if row['statut_prop'] == 'KO' else 'muted')
         hp_txt = safe_pct(row['hausse_pct'], 1)
         if pd.notna(row['hausse_pct']) and float(row['hausse_pct']) > 0:
             hp_txt = f"+{hp_txt}"
@@ -1123,7 +1130,7 @@ with tab1:
             f'<td class="left">{row["format"]}</td><td>{fmt(row["pvf"])}</td><td>{fmt(row["p_litre"])}</td>'
             f'<td class="muted">{fmt(row["idx_pvf"])}</td><td class="{statut_cls}">{fmt(row["idx_pl"])}</td>'
             f'<td>{fmt(row["prop_pvf"])}</td><td>{fmt(row["prop_p_litre"])}</td>'
-            f'<td class="muted">{fmt(row["idx_pl_prop"])}</td><td>{hp_txt}</td>'
+            f'<td class="{statut_prop_cls}">{fmt(row["idx_pl_prop"])}</td><td>{hp_txt}</td>'
             f'<td class="left muted">{row["commentaire"]}</td></tr>'
         )
     html.append('</tbody></table>')
@@ -1297,201 +1304,4 @@ with tab5:
                 ax1.tick_params(axis="y", colors="#5EEAD4")
                 ax1.tick_params(axis="x", colors="#E8F0ED")
                 ax1.grid(axis="y", linestyle="--", alpha=0.2, color="#9CB4AA")
-                ax1.xaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{int(v):,}".replace(",", " ")))
-
-                ax2 = ax1.twinx()
-                ca_line = ax2.step(x_vals, y_ca, where="post", color="#FBBF24", linewidth=2.2, linestyle="--", label=f"{y2_label} ({ca_cumul_dir})")
-                ax2.set_ylabel(y2_label, color="#FBBF24")
-                ax2.tick_params(axis="y", colors="#FBBF24")
-
-                crossings = _find_intersections(x_vals, y_vol, y_ca) if ca_cumul_mode == "Pourcentage (%)" else []
-
-                def _fmt_yoy_clean(v):
-                    return "—" if pd.isna(v) else f"{v:+.1f}%"
-
-                step_stride = max(1, len(x_vals) // 10)
-
-                # YoY UNIQUEMENT sur le Cumul Volume
-                if show_vol_labels:
-                    for i in range(len(x_vals)):
-                        if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
-                            continue
-                        xv, yv, yoy_v = x_vals[i], y_vol[i], agg_plot["YoY_moy_pct"].iloc[i]
-                        txt = f"{int(xv):,} Ar · {yv:.0f}%" + (f" · YoY {_fmt_yoy_clean(yoy_v)}" if show_yoy else "")
-                        dy = -18 if (i % 2 == 1 or yv > 90) else 14
-                        ax1.annotate(
-                            txt.replace(",", " "),
-                            xy=(xv, yv), xytext=(0, dy), textcoords="offset points",
-                            ha="center", fontsize=7.2, color="#5EEAD4",
-                            bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#5EEAD4", lw=0.5, alpha=0.92),
-                        )
-
-                # Étiquettes CA SANS YoY
-                if show_ca_labels:
-                    ca_max = max(float(np.max(np.abs(y_ca))), 1.0)
-                    for i in range(len(x_vals)):
-                        if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
-                            continue
-                        xv, yc = x_vals[i], y_ca[i]
-                        val_txt = f"{yc:.0f}%" if ca_cumul_mode == "Pourcentage (%)" else (f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k")
-                        txt = f"{int(xv):,} Ar · {val_txt}"
-                        dy = -26 if (i % 2 == 0 or yc / ca_max > 0.88) else 22
-                        ax2.annotate(
-                            txt.replace(",", " "),
-                            xy=(xv, yc), xytext=(0, dy), textcoords="offset points",
-                            ha="center", fontsize=7.2, color="#FBBF24",
-                            bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#FBBF24", lw=0.5, alpha=0.92),
-                        )
-
-                if highlight_cross and crossings:
-                    for idx_c, (xc, yc) in enumerate(crossings):
-                        ax1.axvline(xc, color="#FF4D4D", linestyle=":", linewidth=1.8, alpha=0.95, zorder=4)
-                        ax1.scatter([xc], [yc], s=260, facecolors="none", edgecolors="#FF4D4D", linewidths=2.5, zorder=8)
-                        ax1.scatter([xc], [yc], s=65, color="#FF4D4D", edgecolors="#FFFFFF", linewidths=1.0, zorder=9)
-                        ax1.annotate(
-                            f"Intersection · {int(round(xc)):,} Ar ({yc:.1f}%)".replace(",", " "),
-                            xy=(xc, yc), xytext=(18, 22 if idx_c % 2 == 0 else -26),
-                            textcoords="offset points", ha="left", va="center",
-                            fontsize=8.6, fontweight="bold", color="#FFFFFF",
-                            arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.6),
-                            bbox=dict(boxstyle="round,pad=0.35", fc="#3B0D14", ec="#FF4D4D", lw=1.4),
-                            zorder=10,
-                        )
-
-                ax1.set_ylim(0, max(118, float(np.max(y_vol)) * 1.18))
-                if ca_cumul_mode == "Pourcentage (%)":
-                    ax2.set_ylim(0, max(118, float(np.max(y_ca)) * 1.18))
-
-                lines = step_line + ca_line
-                labels = [l.get_label() for l in lines]
-                if highlight_cross and crossings:
-                    lines.append(Line2D([0], [0], marker="o", color="none", markerfacecolor="#FF4D4D", markeredgecolor="#FFFFFF", markersize=8))
-                    labels.append("Intersection Volume / CA")
-                ax1.legend(lines, labels, loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3 if (highlight_cross and crossings) else 2, frameon=True, facecolor="#111F21", edgecolor="#2D4040")
-                fig.tight_layout()
-                st.pyplot(fig, width="stretch")
-                plt.close(fig)
-
-                if crossings:
-                    resume = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings)
-                    st.info(f"🎯 Intersection détectée : {resume}")
-
-                # =====================================================================
-                # TABLEAU RÉCAPITULATIF & SKU RATTACHÉS PAR PRIX (PVC) — MODE TABLEAU
-                # =====================================================================
-                st.markdown("##### 📦 SKU rattachés par prix (PVC)")
-                sku_search = st.text_input(
-                    "Filtrer les SKU / prix",
-                    placeholder="Ex. 4500, Beaufort, CAN...",
-                    key="sku_price_search",
-                ).strip().lower()
-
-                if sku_search:
-                    def _match_row(row_item):
-                        pvc_str = f"{int(row_item['PVC']):,} Ar".replace(",", " ").lower()
-                        pvc_raw = str(int(row_item["PVC"]))
-                        skus_str = str(row_item["SKUs"]).lower()
-                        return (sku_search in pvc_str) or (sku_search in pvc_raw) or (sku_search in skus_str)
-
-                    agg_tbl = agg_plot[agg_plot.apply(_match_row, axis=1)].copy()
-                else:
-                    agg_tbl = agg_plot.copy()
-
-                if agg_tbl.empty:
-                    st.info("Aucun prix ou SKU ne correspond au filtre.")
-                else:
-                    tbl_html = [
-                        '<div class="obppc-wrap"><table class="obppc"><thead><tr>',
-                        '<th class="right">PVC (Ar)</th>',
-                        '<th>Nb SKU</th>',
-                        '<th class="right">Volume (col)</th>',
-                        '<th class="right">Part Vol</th>',
-                        '<th class="right">Cumul Vol</th>',
-                        '<th class="right">Valeur CA (Ar)</th>',
-                        f'<th class="right">{html_escape(y2_label)}</th>',
-                        '<th class="right">YoY moy.</th>',
-                        '<th class="left">SKU rattachés</th>',
-                        '</tr></thead><tbody>',
-                    ]
-                    for _, r_sku in agg_tbl.iterrows():
-                        pvc_txt = f"{int(r_sku['PVC']):,} Ar".replace(",", " ")
-                        cumul_ca_txt = (
-                            f"{r_sku['Cumul_CA']:.1f}%"
-                            if ca_cumul_mode == "Pourcentage (%)"
-                            else fmt(r_sku["Cumul_CA"])
-                        )
-                        yoy_v = r_sku["YoY_moy_pct"]
-                        if pd.isna(yoy_v):
-                            yoy_cell = '<span class="muted">—</span>'
-                        elif yoy_v > 0:
-                            yoy_cell = f'<span class="ok">{yoy_v:+.1f}%</span>'
-                        elif yoy_v < 0:
-                            yoy_cell = f'<span class="ko">{yoy_v:+.1f}%</span>'
-                        else:
-                            yoy_cell = '<span class="muted">0.0%</span>'
-
-                        sku_list = [s.strip() for s in str(r_sku["SKUs"]).split(" | ") if s.strip()]
-                        sku_pills = (
-                            "".join(f'<span class="sku-pill">{html_escape(s)}</span>' for s in sku_list)
-                            if sku_list
-                            else '<span class="muted">—</span>'
-                        )
-                        tbl_html.append(
-                            '<tr>'
-                            f'<td class="bold nowrap">{pvc_txt}</td>'
-                            f'<td class="center nowrap">{int(r_sku["Nb_SKU"])}</td>'
-                            f'<td class="nowrap">{fmt(r_sku["Volume_col"])}</td>'
-                            f'<td class="muted nowrap">{r_sku["Vol_pct"]:.1f}%</td>'
-                            f'<td class="mint nowrap">{r_sku["Cumul_Vol_pct"]:.1f}%</td>'
-                            f'<td class="nowrap">{fmt(r_sku["Valeur_CA"])}</td>'
-                            f'<td class="amber nowrap">{cumul_ca_txt}</td>'
-                            f'<td class="nowrap">{yoy_cell}</td>'
-                            f'<td class="sku-cell">{sku_pills}</td>'
-                            '</tr>'
-                        )
-
-                    tbl_html.append(
-                        '</tbody><tfoot><tr>'
-                        f'<td class="nowrap">Total ({len(agg_tbl)} prix)</td>'
-                        f'<td class="center nowrap">{int(agg_tbl["Nb_SKU"].sum())}</td>'
-                        f'<td class="nowrap">{fmt(agg_tbl["Volume_col"].sum())}</td>'
-                        f'<td class="nowrap">{agg_tbl["Vol_pct"].sum():.1f}%</td>'
-                        '<td class="nowrap">—</td>'
-                        f'<td class="nowrap">{fmt(agg_tbl["Valeur_CA"].sum())}</td>'
-                        '<td class="nowrap">—</td>'
-                        '<td class="nowrap">—</td>'
-                        f'<td class="left">{int(agg_tbl["Nb_SKU"].sum())} SKU affichés</td>'
-                        '</tr></tfoot></table></div>'
-                    )
-                    st.markdown("".join(tbl_html), unsafe_allow_html=True)
-
-                with st.expander("📋 Vue tableur triable / téléchargeable", expanded=False):
-                    st.dataframe(
-                        agg_tbl.rename(columns={
-                            "PVC": "PVC (Ar)",
-                            "Nb_SKU": "Nb SKU",
-                            "Volume_col": "Volume (col)",
-                            "Valeur_CA": "Valeur CA (Ar)",
-                            "YoY_moy_pct": "YoY moyen PVC (%)",
-                            "Vol_pct": "Part Vol (%)",
-                            "Cumul_Vol_pct": "Cumul Vol (%)",
-                            "Cumul_CA": y2_label,
-                            "SKUs": "SKU rattachés",
-                        }),
-                        width="stretch",
-                        hide_index=True,
-                    )
-
-# =============================================================================
-# EXPORT
-# =============================================================================
-st.markdown("---")
-export_df = d[['marque', 'type', 'role', 'format', 'vol', 'pvf', 'p_litre', 'idx_pvf', 'idx_pl', 'prop_pvf', 'prop_p_litre', 'idx_pl_prop', 'hausse', 'hausse_pct', 'pva', 'pv_ds', 'marge_ds', 'marge_ds_pct', 'pvc', 'pap_min', 'pap_max', 'marge_pdv_pap_max', 'marge_pdv_pap_max_pct', 'statut', 'commentaire']].copy()
-c_exp1, c_exp2 = st.columns(2)
-with c_exp1:
-    st.download_button("📥 Exporter CSV", data=export_df.to_csv(index=False, sep=';').encode('utf-8-sig'), file_name=f"OBPPC_{cat_key}_NEW_PVC.csv", mime="text/csv", width="stretch")
-with c_exp2:
-    buf = io.BytesIO()
-    with pd.ExcelWriter(buf, engine='openpyxl') as writer:
-        export_df.to_excel(writer, sheet_name=f"OBPPC_{cat_key}", index=False)
-    st.download_button("📥 Exporter Excel", data=buf.getvalue(), file_name=f"OBPPC_{cat_key}_NEW_PVC.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
+                ax1.xaxis.set_major_formatter(mticker.FuncFormatter
