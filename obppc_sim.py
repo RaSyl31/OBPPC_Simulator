@@ -22,7 +22,7 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        @import url('[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap)');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
         :root {
             --bg-main: #061A1A;
@@ -35,7 +35,9 @@ st.markdown(
             --accent-green: #34D399;
             --accent-amber: #FBBF24;
             --accent-red: #F87171;
-            --accent-conc: #C084FC;
+            --accent-conc: #5EEAD4;
+            --star-red: #CE2424;
+            --star-red-bright: #FF4D4D;
         }
 
         .stApp,
@@ -157,14 +159,29 @@ st.markdown(
             margin: 0;
         }
 
+        @keyframes starLogoBlink {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+                filter: drop-shadow(0 0 12px rgba(206, 36, 36, 0.72));
+            }
+            50% {
+                opacity: 0.35;
+                transform: scale(1.06);
+                filter: drop-shadow(0 0 2px rgba(206, 36, 36, 0.15));
+            }
+        }
+
         .star-hero-logo {
-            height: 82px;
+            height: 120px;
             width: auto;
             object-fit: contain;
             background: transparent !important;
             border: none !important;
             padding: 0 !important;
             flex-shrink: 0;
+            animation: starLogoBlink 1.3s ease-in-out infinite;
+            will-change: opacity, transform, filter;
         }
 
         .kpi-band {
@@ -315,6 +332,7 @@ st.markdown(
         .obppc td.mint { color: var(--accent-mint) !important; font-weight: 600; }
         .obppc td.amber { color: var(--accent-amber) !important; font-weight: 600; }
         .obppc td.conc { color: var(--accent-conc) !important; font-weight: 600; }
+        .obppc td.star-red { color: #FF5C5C !important; font-weight: 700; }
 
         .obppc td.sku-cell {
             text-align: left !important;
@@ -325,22 +343,22 @@ st.markdown(
 
         .sku-pill {
             display: inline-block;
-            background: rgba(94, 234, 212, 0.08);
-            border: 1px solid rgba(94, 234, 212, 0.22);
-            color: #E2F1EC;
+            background: rgba(206, 36, 36, 0.20);
+            border: 1px solid rgba(206, 36, 36, 0.80);
+            color: #FFE4E4;
             border-radius: 4px;
             padding: 1px 6px;
             margin: 2px 4px 2px 0;
             font-size: 0.72rem;
-            font-weight: 500;
+            font-weight: 600;
             white-space: nowrap;
         }
 
         .sku-pill-conc {
             display: inline-block;
-            background: rgba(192, 132, 252, 0.12);
-            border: 1px solid rgba(192, 132, 252, 0.35);
-            color: #F3E8FF;
+            background: rgba(94, 234, 212, 0.08);
+            border: 1px solid rgba(94, 234, 212, 0.28);
+            color: #E2F1EC;
             border-radius: 4px;
             padding: 1px 6px;
             margin: 2px 4px 2px 0;
@@ -840,6 +858,7 @@ def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None, s
     header_row = None
     for idx in range(min(10, len(raw))):
         vals = [str(v).strip().lower() for v in raw.iloc[idx].tolist()]
+        # Prise en charge de 'reference' / 'ref' (export concurrents type data - obppc conc.xlsx)
         has_art = any(
             k in v
             for v in vals
@@ -864,6 +883,7 @@ def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None, s
         )
         art_idx = 0 if art_idx is None else art_idx
 
+        # Priorise la colonne de ventes (ex. 'TOTAL VENTES' année 2026 avant colonne 'Total')
         vol_idx = _find_col_index(
             headers_l,
             ['total ventes', 'vente', 'col', 'hl', 'volume', 'vol', 'total'],
@@ -978,6 +998,7 @@ def _prepare_uploaded_volume_df(uploaded_file, source_label: str, key_prefix: st
         df_matched["Valeur_CA"] = df_matched["PVC"] * df_matched["Volume_col"]
         return df_matched, df_unmatched
 
+    # Fallback manuel si les entêtes ne sont pas reconnus automatiquement
     st.warning(f"Format non reconnu automatiquement pour **{source_label}**. Sélectionnez les colonnes :")
     cols = list(df_parsed.columns)
     c1, c2, c3, c4, c5 = st.columns(5)
@@ -1079,6 +1100,79 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+MAPPING_MARQUE = {
+    'WOCO': 'WORLD COLA', 'COCA': 'COCA COLA', 'FANTA': 'FANTA', 'CAPRICE': 'CAPRICE',
+    'TONIC': 'TONIC', 'CRISTAL': 'CRISTAL', 'CRISTALLINE': 'CRISTALLINE', 'EAU VIVE': 'EAU VIVE',
+    'RANOVISY': 'RANO VISY', 'VISY GASY': 'VISY GASY', 'OLYMPIKO': 'OLYMPIKO', 'NATUR EAU': "NATUR'EAU",
+    'BEAUFORT': 'BEAUFORT', 'GOLD': 'GOLD', 'THB': 'THB', 'QUEEN': 'QUEENS', 'FRESH': 'FRESH',
+    'XXL': 'XXL', 'FOSA': 'FOSA', 'BOOST VITALITY': 'BOOST', 'DYNAMIC': 'DYNAMIC',
+    'RED BULL': 'RED BULL', 'MONSTER': 'MONSTER',
+}
+
+pap_tab1, pap_tab2 = st.tabs(["📥 Importer CR PANEL (Excel)", "✏️ Saisie manuelle"])
+with pap_tab1:
+    uploaded = st.file_uploader("Charger le fichier CR PANEL (Excel)", type=['xlsx', 'xls'])
+    if uploaded is not None:
+        try:
+            df_cr = pd.read_excel(uploaded, sheet_name='Saisie')
+            required_cols = ['Nom Produit', 'Format (en cl)', 'Emballage', 'Prix de vente']
+            missing = [c for c in required_cols if c not in df_cr.columns]
+            if missing:
+                st.error(f"Colonnes manquantes dans la feuille 'Saisie' : {missing}")
+            else:
+                df_cr = df_cr[required_cols].copy()
+                df_cr.columns = ['nom_produit', 'format_cl', 'emballage', 'prix_vente']
+                df_cr['nom_produit'] = df_cr['nom_produit'].astype(str).str.upper().str.strip()
+                df_cr['emballage'] = df_cr['emballage'].astype(str).str.upper().str.strip()
+                df_cr['format_cl'] = pd.to_numeric(df_cr['format_cl'], errors='coerce')
+                df_cr['prix_vente'] = pd.to_numeric(df_cr['prix_vente'], errors='coerce')
+                df_cr = df_cr.dropna(subset=['format_cl', 'prix_vente'])
+                df_cr['nom_norm'] = df_cr['nom_produit'].apply(_normalize)
+                pap_max_dict, non_trouves = {}, []
+                for _, row in df.iterrows():
+                    marque_obppc = str(row['marque']).upper().strip()
+                    format_obppc = row['format']
+                    vol_cl = round(float(row['vol']) * 100)
+                    emb_obppc = _detect_emballage(format_obppc)
+                    nom_cr_norm = _normalize(MAPPING_MARQUE.get(marque_obppc, marque_obppc))
+                    mask = df_cr['nom_norm'].str.contains(re.escape(nom_cr_norm), case=False, na=False) & (df_cr['format_cl'] == vol_cl)
+                    if emb_obppc:
+                        mask &= (df_cr['emballage'] == emb_obppc)
+                    match = df_cr[mask]
+                    if not match.empty:
+                        pap_max_dict[(row['marque'], format_obppc)] = float(match['prix_vente'].max())
+                    else:
+                        non_trouves.append(f"{row['marque']} | {format_obppc}")
+                st.session_state.pap_max_data = pap_max_dict
+                st.success(f"✅ {len(pap_max_dict)} PAP max trouvés dans le CR PANEL.") if pap_max_dict else st.warning("Aucun PAP max trouvé.")
+                if non_trouves:
+                    with st.expander(f"⚠️ {len(non_trouves)} SKU sans correspondance"):
+                        for s in non_trouves:
+                            st.text(s)
+        except Exception as e:
+            st.error(f"Erreur de lecture du fichier Excel : {e}")
+
+with pap_tab2:
+    pap_edit_df = pd.DataFrame([{
+        'marque': row['marque'], 'format': row['format'], 'pvc': row['prop_pvf'],
+        'pap_min': row['prop_pvf'],
+        'pap_max': int(st.session_state.pap_max_data.get((row['marque'], row['format']), 0) or 0),
+    } for _, row in df.iterrows()])
+    pap_edited = st.data_editor(
+        pap_edit_df,
+        column_config={
+            'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
+            'format': st.column_config.TextColumn("Format", disabled=True, width=220),
+            'pvc': st.column_config.NumberColumn("NEW PVC", disabled=True, format="%d", width=100),
+            'pap_min': st.column_config.NumberColumn("PAP min (=NEW PVC)", disabled=True, format="%d", width=130),
+            'pap_max': st.column_config.NumberColumn("PAP max (Ar)", min_value=0, step=50, format="%d", width=130),
+        },
+        hide_index=True, width="stretch", num_rows="fixed",
+        height=min(400, 80 + 36 * len(pap_edit_df)), key=f"pap_editor_{cat_key}",
+    )
+    for _, r in pap_edited.iterrows():
+        st.session_state.pap_max_data[(r['marque'], r['format'])] = float(r['pap_max'])
+
 # =============================================================================
 # ÉDITEUR PRIX & CALCUL
 # =============================================================================
@@ -1107,6 +1201,7 @@ d['pap_max'] = d.apply(lambda r: st.session_state.pap_max_data.get((r['marque'],
 d['marge_pdv_pap_max'] = d['pap_max'] - d['pvc']
 d['marge_pdv_pap_max_pct'] = d['marge_pdv_pap_max'] / d['pvc'].replace(0, pd.NA)
 d['commentaire'] = d.apply(lambda r: st.session_state.commentaires.get((r['marque'], r['format']), r.get('commentaire', '')), axis=1)
+# Tri automatique par prix au litre NEW PVC (P/L) du plus élevé au moins élevé
 d = d.sort_values(by=['prop_p_litre', 'marque', 'format'], ascending=[False, True, True], na_position='last').reset_index(drop=True)
 
 # =============================================================================
@@ -1336,6 +1431,7 @@ with tab5:
     df_star_m, df_star_u = _prepare_uploaded_volume_df(vol_file, "STAR", "vol_star")
     df_conc_m, df_conc_u = _prepare_uploaded_volume_df(conc_file, "Concurrent", "vol_conc")
 
+    # Résumé du matching concurrents (transparence sur les SKU sans prix dans le catalogue)
     if conc_file is not None:
         tot_conc_vol = df_conc_m["Volume_col"].sum() + df_conc_u["Volume_col"].sum()
         part_matched = (df_conc_m["Volume_col"].sum() / tot_conc_vol * 100.0) if tot_conc_vol > 0 else 0.0
@@ -1817,7 +1913,7 @@ with tab5:
                     sku_pills = "".join(sku_pills_list) if sku_pills_list else '<span class="muted">—</span>'
 
                     split_tds = (
-                        f'<td class="mint nowrap">{fmt(r_sku["Volume_STAR"])}</td>'
+                        f'<td class="star-red nowrap">{fmt(r_sku["Volume_STAR"])}</td>'
                         f'<td class="conc nowrap">{fmt(r_sku["Volume_Conc"])}</td>'
                         if show_split_cols else ""
                     )
