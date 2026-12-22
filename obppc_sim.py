@@ -758,10 +758,11 @@ def _find_col_index(headers_lower, candidates, exclude=None):
     return None
 
 
-def _parse_volume_sku_file(uploaded_file, sheet_name=None):
-    uploaded_file.seek(0)
-    is_csv = uploaded_file.name.lower().endswith('.csv')
-    raw = pd.read_csv(uploaded_file, header=None) if is_csv else pd.read_excel(uploaded_file, sheet_name=sheet_name, header=None)
+@st.cache_data(show_spinner=False)
+def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None):
+    bio = io.BytesIO(file_bytes)
+    is_csv = filename.lower().endswith('.csv')
+    raw = pd.read_csv(bio, header=None) if is_csv else pd.read_excel(bio, sheet_name=sheet_name, header=None)
 
     header_row = None
     for idx in range(min(10, len(raw))):
@@ -847,8 +848,8 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
         df_sku['Valeur_CA'] = df_sku['PVC'] * df_sku['Volume_col']
         return df_sku, True
 
-    uploaded_file.seek(0)
-    return (pd.read_csv(uploaded_file) if is_csv else pd.read_excel(uploaded_file, sheet_name=sheet_name)), False
+    bio.seek(0)
+    return (pd.read_csv(bio) if is_csv else pd.read_excel(bio, sheet_name=sheet_name)), False
 
 
 if 'pap_max_data' not in st.session_state:
@@ -1224,12 +1225,12 @@ with tab5:
     st.caption("Moyenne par même prix (PVC) de **Evol vente cols direct vs A-1** (affichée sur le Cumul Volume) · Intersection Volume / CA mise en évidence · Sens cumul CA par défaut : **Droite → Gauche**")
     vol_file = st.file_uploader("Charger le fichier Volume / SKU", type=["xlsx", "xls", "csv"], key="vol_sku_uploader")
     if vol_file is not None:
+        file_bytes = vol_file.getvalue()
         sheet_choice = None
         if not vol_file.name.lower().endswith(".csv"):
-            vol_file.seek(0)
-            xls_vol = pd.ExcelFile(vol_file)
+            xls_vol = pd.ExcelFile(io.BytesIO(file_bytes))
             sheet_choice = xls_vol.sheet_names[0] if len(xls_vol.sheet_names) == 1 else st.selectbox("Feuille Excel", xls_vol.sheet_names, key="vol_sheet_select")
-        df_parsed, is_star_export = _parse_volume_sku_file(vol_file, sheet_name=sheet_choice)
+        df_parsed, is_star_export = _parse_volume_sku_bytes(file_bytes, vol_file.name, sheet_name=sheet_choice)
         if is_star_export:
             df_v = df_parsed.dropna(subset=["PVC", "Volume_col"]).copy()
             df_v["Valeur_CA"] = df_v["PVC"] * df_v["Volume_col"]
@@ -1304,7 +1305,6 @@ with tab5:
                 )
                 y2_label = "Cumul CA (%)" if ca_cumul_mode == "Pourcentage (%)" else "Cumul CA (Ar)"
 
-                plt.style.use("dark_background")
                 fig, ax1 = plt.subplots(figsize=(13.6, 6.4))
                 fig.patch.set_facecolor("#0B1718")
                 ax1.set_facecolor("#0B1718")
@@ -1515,4 +1515,3 @@ with c_exp2:
     with pd.ExcelWriter(buf, engine='openpyxl') as writer:
         export_df.to_excel(writer, sheet_name=f"OBPPC_{cat_key}", index=False)
     st.download_button("📥 Exporter Excel", data=buf.getvalue(), file_name=f"OBPPC_{cat_key}_NEW_PVC.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
-```[cite: 11]
