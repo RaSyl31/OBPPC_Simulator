@@ -22,7 +22,7 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        @import url('[https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap](https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap)');
 
         :root {
             --bg-main: #061A1A;
@@ -840,7 +840,6 @@ def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None, s
     header_row = None
     for idx in range(min(10, len(raw))):
         vals = [str(v).strip().lower() for v in raw.iloc[idx].tolist()]
-        # Prise en charge de 'reference' / 'ref' (export concurrents type data - obppc conc.xlsx)
         has_art = any(
             k in v
             for v in vals
@@ -865,7 +864,6 @@ def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None, s
         )
         art_idx = 0 if art_idx is None else art_idx
 
-        # Priorise la colonne de ventes (ex. 'TOTAL VENTES' année 2026 avant colonne 'Total')
         vol_idx = _find_col_index(
             headers_l,
             ['total ventes', 'vente', 'col', 'hl', 'volume', 'vol', 'total'],
@@ -980,7 +978,6 @@ def _prepare_uploaded_volume_df(uploaded_file, source_label: str, key_prefix: st
         df_matched["Valeur_CA"] = df_matched["PVC"] * df_matched["Volume_col"]
         return df_matched, df_unmatched
 
-    # Fallback manuel si les entêtes ne sont pas reconnus automatiquement
     st.warning(f"Format non reconnu automatiquement pour **{source_label}**. Sélectionnez les colonnes :")
     cols = list(df_parsed.columns)
     c1, c2, c3, c4, c5 = st.columns(5)
@@ -1110,7 +1107,6 @@ d['pap_max'] = d.apply(lambda r: st.session_state.pap_max_data.get((r['marque'],
 d['marge_pdv_pap_max'] = d['pap_max'] - d['pvc']
 d['marge_pdv_pap_max_pct'] = d['marge_pdv_pap_max'] / d['pvc'].replace(0, pd.NA)
 d['commentaire'] = d.apply(lambda r: st.session_state.commentaires.get((r['marque'], r['format']), r.get('commentaire', '')), axis=1)
-# Tri automatique par prix au litre NEW PVC (P/L) du plus élevé au moins élevé
 d = d.sort_values(by=['prop_p_litre', 'marque', 'format'], ascending=[False, True, True], na_position='last').reset_index(drop=True)
 
 # =============================================================================
@@ -1340,7 +1336,6 @@ with tab5:
     df_star_m, df_star_u = _prepare_uploaded_volume_df(vol_file, "STAR", "vol_star")
     df_conc_m, df_conc_u = _prepare_uploaded_volume_df(conc_file, "Concurrent", "vol_conc")
 
-    # Résumé du matching concurrents (transparence sur les SKU sans prix dans le catalogue)
     if conc_file is not None:
         tot_conc_vol = df_conc_m["Volume_col"].sum() + df_conc_u["Volume_col"].sum()
         part_matched = (df_conc_m["Volume_col"].sum() / tot_conc_vol * 100.0) if tot_conc_vol > 0 else 0.0
@@ -1898,4 +1893,3 @@ with c_exp2:
     with pd.ExcelWriter(buf, engine='openpyxl') as writer:
         export_df.to_excel(writer, sheet_name=f"OBPPC_{cat_key}", index=False)
     st.download_button("📥 Exporter Excel", data=buf.getvalue(), file_name=f"OBPPC_{cat_key}_NEW_PVC.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
-```[cite: 1]
