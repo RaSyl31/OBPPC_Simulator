@@ -1,4 +1,5 @@
 import base64
+from html import escape as html_escape
 import io
 from pathlib import Path
 import re
@@ -34,6 +35,7 @@ st.markdown(
             --text-muted: #9CB4AA;
             --accent-mint: #5EEAD4;
             --accent-green: #34D399;
+            --accent-amber: #FBBF24;
             --accent-red: #F87171;
         }
 
@@ -215,6 +217,20 @@ st.markdown(
             border-bottom: 2px solid var(--accent-mint) !important;
         }
 
+        .obppc-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            margin-top: 0.4rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .obppc-wrap .obppc {
+            border: none;
+            border-radius: 0;
+        }
+
         .obppc, .tarif-table {
             width: 100%;
             border-collapse: collapse;
@@ -237,9 +253,11 @@ st.markdown(
             border-bottom: 1px solid rgba(142, 182, 155, 0.25) !important;
             font-weight: 600;
             text-align: center;
+            white-space: nowrap;
         }
 
         .obppc th.left { text-align: left; }
+        .obppc th.right { text-align: right; }
         .obppc th.group-2026 { background-color: #132A29 !important; color: #5EEAD4 !important; }
         .obppc th.group-2027 { background-color: #182E26 !important; color: #6EE7B7 !important; }
         .obppc th.group-comment { background-color: #162324 !important; color: #B4C9C1 !important; }
@@ -252,6 +270,7 @@ st.markdown(
             color: #E8F0ED;
             background-color: #0B1718;
             font-variant-numeric: tabular-nums;
+            vertical-align: middle;
         }
 
         .obppc tbody tr:nth-child(even) td,
@@ -268,6 +287,37 @@ st.markdown(
         .obppc td.center { text-align: center; }
         .obppc td.bold { font-weight: 700; }
         .obppc td.muted { color: var(--text-muted) !important; }
+        .obppc td.nowrap { white-space: nowrap; }
+        .obppc td.mint { color: var(--accent-mint) !important; font-weight: 600; }
+        .obppc td.amber { color: var(--accent-amber) !important; font-weight: 600; }
+
+        .obppc td.sku-cell {
+            text-align: left !important;
+            white-space: normal !important;
+            min-width: 320px;
+            line-height: 1.55;
+        }
+
+        .sku-pill {
+            display: inline-block;
+            background: rgba(94, 234, 212, 0.08);
+            border: 1px solid rgba(94, 234, 212, 0.22);
+            color: #E2F1EC;
+            border-radius: 4px;
+            padding: 1px 6px;
+            margin: 2px 4px 2px 0;
+            font-size: 0.72rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .obppc tfoot td {
+            background-color: #132A29 !important;
+            color: #FFFFFF !important;
+            font-weight: 700 !important;
+            border-top: 1px solid rgba(94, 234, 212, 0.35) !important;
+            border-bottom: none !important;
+        }
 
         .brand-star { color: var(--accent-mint) !important; font-weight: 700; }
         .brand-comp { color: #FFFFFF; font-weight: 700; }
@@ -822,7 +872,7 @@ with st.sidebar:
     st.markdown("---")
     if st.button("Réinitialiser", width="stretch"):
         for k in list(st.session_state.keys()):
-            if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor')) or k in ('commentaires', 'pap_max_data'):
+            if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor')) or k in ('commentaires', 'pap_max_data', 'ca_cumul_dir_select_v2', 'sku_price_search'):
                 del st.session_state[k]
         st.rerun()
     st.markdown("---")
@@ -1148,7 +1198,7 @@ with tab4:
 
 with tab5:
     st.markdown("##### 📈 Cumul Star — Graphe en escalier Volume (col) & Valeur CA (Ar)")
-    st.caption("Moyenne par même prix (PVC) de **Evol vente cols direct vs A-1** (affichée sur le Cumul Volume) · Intersection Volume / CA mise en évidence")
+    st.caption("Moyenne par même prix (PVC) de **Evol vente cols direct vs A-1** (affichée sur le Cumul Volume) · Intersection Volume / CA mise en évidence · Sens cumul CA par défaut : **Droite → Gauche**")
     vol_file = st.file_uploader("Charger le fichier Volume / SKU", type=["xlsx", "xls", "csv"], key="vol_sku_uploader")
     if vol_file is not None:
         sheet_choice = None
@@ -1184,7 +1234,12 @@ with tab5:
             df_seg = df_v[df_v["Segment"].isin(sel_segs)]
             sel_brands = f2.multiselect("Marque", sorted(df_seg["Marque"].unique()), default=sorted(df_seg["Marque"].unique()), key="vol_filter_brand")
             ca_cumul_mode = f3.selectbox("Mode cumul CA", ["Pourcentage (%)", "Valeur CA (Ar)"], key="ca_cumul_mode_select")
-            ca_cumul_dir = f4.selectbox("Sens cumul CA", ["Gauche → Droite", "Droite → Gauche"], key="ca_cumul_dir_select")
+            ca_cumul_dir = f4.selectbox(
+                "Sens cumul CA",
+                ["Droite → Gauche", "Gauche → Droite"],
+                index=0,
+                key="ca_cumul_dir_select_v2",
+            )
 
             c_opt1, c_opt2, c_opt3, c_opt4 = st.columns(4)
             show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
@@ -1212,7 +1267,7 @@ with tab5:
                 )
                 total_vol = agg_plot["Volume_col"].sum()
                 total_val = agg_plot["Valeur_CA"].sum()
-                agg_plot["Vol_pct"] = agg_plot["Volume_col"] / total_vol * 100.0
+                agg_plot["Vol_pct"] = agg_plot["Volume_col"] / total_vol * 100.0 if total_vol > 0 else 0.0
                 agg_plot["Cumul_Vol_pct"] = agg_plot["Vol_pct"].cumsum()
                 cumul_ca_val = (
                     agg_plot["Valeur_CA"].cumsum()
@@ -1321,36 +1376,111 @@ with tab5:
                     resume = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings)
                     st.info(f"🎯 Intersection détectée : {resume}")
 
-                st.dataframe(
-                    agg_plot.rename(columns={
-                        "PVC": "PVC (Ar)",
-                        "Nb_SKU": "Nb SKU",
-                        "Volume_col": "Volume (col)",
-                        "Valeur_CA": "Valeur CA (Ar)",
-                        "YoY_moy_pct": "YoY moyen PVC (%)",
-                        "Vol_pct": "Part Vol (%)",
-                        "Cumul_Vol_pct": "Cumul Vol (%)",
-                        "Cumul_CA": y2_label,
-                        "SKUs": "SKU rattachés",
-                    }),
-                    width="stretch",
-                    hide_index=True,
-                )
-
                 # =====================================================================
-                # LISTE DES SKU RATTACHÉS À CHAQUE PRIX (EN BAS)
+                # TABLEAU RÉCAPITULATIF & SKU RATTACHÉS PAR PRIX (PVC) — MODE TABLEAU
                 # =====================================================================
                 st.markdown("##### 📦 SKU rattachés par prix (PVC)")
-                sku_search = st.text_input("Filtrer les SKU / prix", placeholder="Ex. 4500, Beaufort, CAN...", key="sku_price_search").strip().lower()
-                for _, r_sku in agg_plot.iterrows():
-                    pvc_lbl = f"{int(r_sku['PVC']):,} Ar".replace(",", " ")
-                    sku_list = [s.strip() for s in str(r_sku["SKUs"]).split(" | ") if s.strip()]
-                    if sku_search:
-                        if sku_search not in pvc_lbl.lower() and not any(sku_search in s.lower() for s in sku_list):
-                            continue
-                    yoy_lbl = "—" if pd.isna(r_sku["YoY_moy_pct"]) else f"{r_sku['YoY_moy_pct']:+.1f}%"
-                    with st.expander(f"{pvc_lbl} — {int(r_sku['Nb_SKU'])} SKU · Vol : {fmt(r_sku['Volume_col'])} col · YoY moy. : {yoy_lbl}", expanded=False):
-                        st.markdown(", ".join(f"`{s}`" for s in sku_list) if sku_list else "—")
+                sku_search = st.text_input(
+                    "Filtrer les SKU / prix",
+                    placeholder="Ex. 4500, Beaufort, CAN...",
+                    key="sku_price_search",
+                ).strip().lower()
+
+                if sku_search:
+                    def _match_row(row_item):
+                        pvc_str = f"{int(row_item['PVC']):,} Ar".replace(",", " ").lower()
+                        pvc_raw = str(int(row_item["PVC"]))
+                        skus_str = str(row_item["SKUs"]).lower()
+                        return (sku_search in pvc_str) or (sku_search in pvc_raw) or (sku_search in skus_str)
+
+                    agg_tbl = agg_plot[agg_plot.apply(_match_row, axis=1)].copy()
+                else:
+                    agg_tbl = agg_plot.copy()
+
+                if agg_tbl.empty:
+                    st.info("Aucun prix ou SKU ne correspond au filtre.")
+                else:
+                    tbl_html = [
+                        '<div class="obppc-wrap"><table class="obppc"><thead><tr>',
+                        '<th class="right">PVC (Ar)</th>',
+                        '<th>Nb SKU</th>',
+                        '<th class="right">Volume (col)</th>',
+                        '<th class="right">Part Vol</th>',
+                        '<th class="right">Cumul Vol</th>',
+                        '<th class="right">Valeur CA (Ar)</th>',
+                        f'<th class="right">{html_escape(y2_label)}</th>',
+                        '<th class="right">YoY moy.</th>',
+                        '<th class="left">SKU rattachés</th>',
+                        '</tr></thead><tbody>',
+                    ]
+                    for _, r_sku in agg_tbl.iterrows():
+                        pvc_txt = f"{int(r_sku['PVC']):,} Ar".replace(",", " ")
+                        cumul_ca_txt = (
+                            f"{r_sku['Cumul_CA']:.1f}%"
+                            if ca_cumul_mode == "Pourcentage (%)"
+                            else fmt(r_sku["Cumul_CA"])
+                        )
+                        yoy_v = r_sku["YoY_moy_pct"]
+                        if pd.isna(yoy_v):
+                            yoy_cell = '<span class="muted">—</span>'
+                        elif yoy_v > 0:
+                            yoy_cell = f'<span class="ok">{yoy_v:+.1f}%</span>'
+                        elif yoy_v < 0:
+                            yoy_cell = f'<span class="ko">{yoy_v:+.1f}%</span>'
+                        else:
+                            yoy_cell = '<span class="muted">0.0%</span>'
+
+                        sku_list = [s.strip() for s in str(r_sku["SKUs"]).split(" | ") if s.strip()]
+                        sku_pills = (
+                            "".join(f'<span class="sku-pill">{html_escape(s)}</span>' for s in sku_list)
+                            if sku_list
+                            else '<span class="muted">—</span>'
+                        )
+                        tbl_html.append(
+                            '<tr>'
+                            f'<td class="bold nowrap">{pvc_txt}</td>'
+                            f'<td class="center nowrap">{int(r_sku["Nb_SKU"])}</td>'
+                            f'<td class="nowrap">{fmt(r_sku["Volume_col"])}</td>'
+                            f'<td class="muted nowrap">{r_sku["Vol_pct"]:.1f}%</td>'
+                            f'<td class="mint nowrap">{r_sku["Cumul_Vol_pct"]:.1f}%</td>'
+                            f'<td class="nowrap">{fmt(r_sku["Valeur_CA"])}</td>'
+                            f'<td class="amber nowrap">{cumul_ca_txt}</td>'
+                            f'<td class="nowrap">{yoy_cell}</td>'
+                            f'<td class="sku-cell">{sku_pills}</td>'
+                            '</tr>'
+                        )
+
+                    tbl_html.append(
+                        '</tbody><tfoot><tr>'
+                        f'<td class="nowrap">Total ({len(agg_tbl)} prix)</td>'
+                        f'<td class="center nowrap">{int(agg_tbl["Nb_SKU"].sum())}</td>'
+                        f'<td class="nowrap">{fmt(agg_tbl["Volume_col"].sum())}</td>'
+                        f'<td class="nowrap">{agg_tbl["Vol_pct"].sum():.1f}%</td>'
+                        '<td class="nowrap">—</td>'
+                        f'<td class="nowrap">{fmt(agg_tbl["Valeur_CA"].sum())}</td>'
+                        '<td class="nowrap">—</td>'
+                        '<td class="nowrap">—</td>'
+                        f'<td class="left">{int(agg_tbl["Nb_SKU"].sum())} SKU affichés</td>'
+                        '</tr></tfoot></table></div>'
+                    )
+                    st.markdown("".join(tbl_html), unsafe_allow_html=True)
+
+                with st.expander("📋 Vue tableur triable / téléchargeable", expanded=False):
+                    st.dataframe(
+                        agg_tbl.rename(columns={
+                            "PVC": "PVC (Ar)",
+                            "Nb_SKU": "Nb SKU",
+                            "Volume_col": "Volume (col)",
+                            "Valeur_CA": "Valeur CA (Ar)",
+                            "YoY_moy_pct": "YoY moyen PVC (%)",
+                            "Vol_pct": "Part Vol (%)",
+                            "Cumul_Vol_pct": "Cumul Vol (%)",
+                            "Cumul_CA": y2_label,
+                            "SKUs": "SKU rattachés",
+                        }),
+                        width="stretch",
+                        hide_index=True,
+                    )
 
 # =============================================================================
 # EXPORT
