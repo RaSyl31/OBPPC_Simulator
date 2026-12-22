@@ -1403,11 +1403,18 @@ with tab5:
             key="ca_cumul_dir_select_v2",
         )
 
-        c_opt1, c_opt2, c_opt3, c_opt4 = st.columns(4)
-        show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=False, key="show_vol_labels")
-        show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=False, key="show_ca_labels")
-        show_yoy = c_opt3.checkbox("YoY moyen (info-bulle / étiquettes)", value=True, key="show_yoy_labels")
-        highlight_cross = c_opt4.checkbox("Mettre en évidence l'intersection", value=True, key="highlight_cross")
+        c_opt1, c_opt2, c_opt3, c_opt4, c_opt5 = st.columns([1.2, 1.0, 1.0, 1.2, 1.5])
+        show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
+        show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
+        show_yoy = c_opt3.checkbox("YoY moy.", value=True, key="show_yoy_labels")
+        highlight_cross = c_opt4.checkbox("Intersection", value=True, key="highlight_cross")
+        graph_view_mode = c_opt5.selectbox(
+            "Vue graphe",
+            ["Marché combiné (STAR + Conc.)", "STAR vs Concurrence (séparés)"],
+            index=0,
+            key="graph_view_mode",
+            label_visibility="collapsed",
+        )
 
         df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
         if not df_plot.empty:
@@ -1471,43 +1478,51 @@ with tab5:
             y2_label = "Cumul CA (%)" if ca_cumul_mode == "Pourcentage (%)" else "Cumul CA (Ar)"
             agg_plot = _aggregate_by_pvc(df_plot)
 
-            df_plot_star = df_plot[df_plot["Source"] == "STAR"].copy()
-            df_plot_conc = df_plot[df_plot["Source"] == "Concurrent"].copy()
-
             fig = go.Figure()
             axis_bounds = {"y1_max": 110.0, "y2_max": 110.0 if ca_cumul_mode == "Pourcentage (%)" else 1.0}
-            crossings_star = []
-            crossings_conc = []
+            inter_msgs = []
 
-            def _add_source_traces(agg_src, label_prefix, vol_color, fill_rgba, ca_color, ca_dash, cross_color, ann_ay):
+            def _add_source_traces(agg_src, label_prefix, vol_color, fill_rgba, ca_color, ca_dash, cross_color, ann_ay, show_split=False):
                 x_vals = agg_src["PVC"].to_numpy(dtype=float)
                 y_vol = agg_src["Cumul_Vol_pct"].to_numpy(dtype=float)
                 y_ca = agg_src["Cumul_CA"].to_numpy(dtype=float)
                 cross_pts = _find_intersections(x_vals, y_vol, y_ca) if ca_cumul_mode == "Pourcentage (%)" else []
 
-                axis_bounds["y1_max"] = max(axis_bounds["y1_max"], float(np.max(y_vol)) * 1.10)
+                axis_bounds["y1_max"] = max(axis_bounds["y1_max"], float(np.max(y_vol)) * 1.12)
                 if ca_cumul_mode == "Pourcentage (%)":
-                    axis_bounds["y2_max"] = max(axis_bounds["y2_max"], float(np.max(y_ca)) * 1.10)
-                else:
                     axis_bounds["y2_max"] = max(axis_bounds["y2_max"], float(np.max(y_ca)) * 1.12)
+                else:
+                    axis_bounds["y2_max"] = max(axis_bounds["y2_max"], float(np.max(y_ca)) * 1.14)
 
                 hover_vol_custom = np.column_stack([
                     agg_src["Volume_col"].apply(fmt).to_numpy(),
+                    agg_src["Volume_STAR"].apply(fmt).to_numpy(),
+                    agg_src["Volume_Conc"].apply(fmt).to_numpy(),
                     agg_src["Vol_pct"].apply(lambda v: f"{v:.1f}%").to_numpy(),
                     agg_src["Nb_SKU"].astype(int).astype(str).to_numpy(),
                     agg_src["YoY_moy_pct"].apply(_fmt_yoy_clean).to_numpy(),
                 ])
+
                 vol_text = None
+                vol_pos = "top center"
                 vol_mode = "lines+markers"
                 if show_vol_labels:
-                    stride = max(1, len(x_vals) // 6)
                     vol_text = [
-                        (f"{y_vol[i]:.0f}%" + (f" ({_fmt_yoy_clean(agg_src['YoY_moy_pct'].iloc[i])})" if show_yoy and pd.notna(agg_src['YoY_moy_pct'].iloc[i]) else ""))
-                        if (i in (0, len(x_vals) - 1) or i % stride == 0) else ""
+                        f"{y_vol[i]:.1f}%"
+                        + (
+                            f" ({_fmt_yoy_clean(agg_src['YoY_moy_pct'].iloc[i])})"
+                            if show_yoy and pd.notna(agg_src['YoY_moy_pct'].iloc[i])
+                            else ""
+                        )
+                        for i in range(len(x_vals))
+                    ]
+                    vol_pos = [
+                        "bottom center" if (i % 2 == 1 and y_vol[i] > 10.0) else "top center"
                         for i in range(len(x_vals))
                     ]
                     vol_mode = "lines+markers+text"
 
+                split_line = "<br>• STAR : %{customdata[1]} col  |  • Conc. : %{customdata[2]} col" if show_split else ""
                 fig.add_trace(
                     go.Scatter(
                         x=x_vals,
@@ -1519,15 +1534,17 @@ with tab5:
                         fillcolor=fill_rgba if fill_rgba else None,
                         marker=dict(size=6, color=vol_color, line=dict(width=1, color="#0B1718")),
                         text=vol_text,
-                        textposition="top center",
-                        textfont=dict(size=10, color=vol_color),
+                        textposition=vol_pos,
+                        textfont=dict(size=9.5, color=vol_color),
+                        cliponaxis=False,
                         customdata=hover_vol_custom,
                         hovertemplate=(
                             f"<b>{label_prefix} — Volume</b><br>"
                             "Cumul : <b>%{y:.1f}%</b><br>"
-                            "Vol à ce prix : %{customdata[0]} col (%{customdata[1]})<br>"
-                            "Nb SKU : %{customdata[2]}"
-                            + ("<br>YoY moy. : %{customdata[3]}" if show_yoy else "")
+                            "Vol à ce prix : %{customdata[0]} col (Part : %{customdata[3]})"
+                            f"{split_line}<br>"
+                            "Nb SKU : %{customdata[4]}"
+                            + ("<br>YoY moy. : %{customdata[5]}" if show_yoy else "")
                             + "<extra></extra>"
                         ),
                         yaxis="y1",
@@ -1535,12 +1552,12 @@ with tab5:
                 )
 
                 ca_text = None
+                ca_pos = "bottom center"
                 ca_mode = "lines+markers"
                 if show_ca_labels:
-                    stride = max(1, len(x_vals) // 6)
-                    ca_text = [
-                        _fmt_ca_short(y_ca[i])
-                        if (i in (0, len(x_vals) - 1) or i % stride == 0) else ""
+                    ca_text = [_fmt_ca_short(y_ca[i]) for i in range(len(x_vals))]
+                    ca_pos = [
+                        "top center" if (i % 2 == 1 and (ca_cumul_mode != "Pourcentage (%)" or y_ca[i] < 92.0)) else "bottom center"
                         for i in range(len(x_vals))
                     ]
                     ca_mode = "lines+markers+text"
@@ -1555,11 +1572,12 @@ with tab5:
                         y=y_ca,
                         name=f"Cumul CA {label_prefix}",
                         mode=ca_mode,
-                        line=dict(color=ca_color, width=2.3, dash=ca_dash, shape="hv"),
+                        line=dict(color=ca_color, width=2.4, dash=ca_dash, shape="hv"),
                         marker=dict(size=5.5, color=ca_color, line=dict(width=1, color="#0B1718")),
                         text=ca_text,
-                        textposition="bottom center",
-                        textfont=dict(size=10, color=ca_color),
+                        textposition=ca_pos,
+                        textfont=dict(size=9.5, color=ca_color),
+                        cliponaxis=False,
                         customdata=hover_ca_custom,
                         hovertemplate=(
                             f"<b>{label_prefix} — CA</b><br>"
@@ -1578,10 +1596,10 @@ with tab5:
                             name=f"Intersection {label_prefix}",
                             mode="markers",
                             marker=dict(
-                                size=13,
+                                size=14,
                                 color=cross_color,
                                 symbol="circle",
-                                line=dict(color="#FFFFFF", width=2),
+                                line=dict(color="#FFFFFF", width=2.2),
                             ),
                             hovertemplate=(
                                 f"<b>Intersection {label_prefix}</b><br>"
@@ -1594,10 +1612,10 @@ with tab5:
                     for idx_c, (xc, yc) in enumerate(cross_pts):
                         fig.add_vline(
                             x=xc,
-                            line_width=1.4,
+                            line_width=1.5,
                             line_dash="dot",
                             line_color=cross_color,
-                            opacity=0.8,
+                            opacity=0.85,
                         )
                         fig.add_annotation(
                             x=xc,
@@ -1608,7 +1626,7 @@ with tab5:
                             arrowsize=1.0,
                             arrowwidth=1.5,
                             arrowcolor=cross_color,
-                            ax=48 if label_prefix == "STAR" else -52,
+                            ax=-52 if label_prefix == "Concurrence" else 48,
                             ay=ann_ay if idx_c % 2 == 0 else -ann_ay,
                             font=dict(color="#FFFFFF", size=11.5, family="Plus Jakarta Sans, sans-serif"),
                             bgcolor="rgba(25, 16, 28, 0.92)" if label_prefix == "Concurrence" else "rgba(59, 13, 20, 0.92)",
@@ -1618,31 +1636,59 @@ with tab5:
                         )
                 return cross_pts
 
-            if not df_plot_star.empty:
-                agg_star = _aggregate_by_pvc(df_plot_star)
-                crossings_star = _add_source_traces(
-                    agg_star,
-                    label_prefix="STAR",
+            if graph_view_mode == "Marché combiné (STAR + Conc.)":
+                if sel_sources == ["STAR"]:
+                    lbl = "STAR"
+                elif sel_sources == ["Concurrent"]:
+                    lbl = "Concurrence"
+                else:
+                    lbl = "Marché (STAR + Conc.)"
+
+                crossings_mkt = _add_source_traces(
+                    agg_plot,
+                    label_prefix=lbl,
                     vol_color="#5EEAD4",
-                    fill_rgba="rgba(94, 234, 212, 0.10)",
+                    fill_rgba="rgba(94, 234, 212, 0.12)",
                     ca_color="#FBBF24",
                     ca_dash="dash",
                     cross_color="#FF4D4D",
-                    ann_ay=-40,
+                    ann_ay=-38,
+                    show_split=("STAR" in sel_sources and "Concurrent" in sel_sources),
                 )
-
-            if not df_plot_conc.empty:
-                agg_conc = _aggregate_by_pvc(df_plot_conc)
-                crossings_conc = _add_source_traces(
-                    agg_conc,
-                    label_prefix="Concurrence",
-                    vol_color="#C084FC",
-                    fill_rgba=None,
-                    ca_color="#FB7185",
-                    ca_dash="dot",
-                    cross_color="#E879F9",
-                    ann_ay=42,
-                )
+                if crossings_mkt:
+                    rm = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings_mkt)
+                    inter_msgs.append(f"**{lbl}** : {rm}")
+            else:
+                df_plot_star = df_plot[df_plot["Source"] == "STAR"].copy()
+                df_plot_conc = df_plot[df_plot["Source"] == "Concurrent"].copy()
+                if not df_plot_star.empty:
+                    crossings_star = _add_source_traces(
+                        _aggregate_by_pvc(df_plot_star),
+                        label_prefix="STAR",
+                        vol_color="#5EEAD4",
+                        fill_rgba="rgba(94, 234, 212, 0.10)",
+                        ca_color="#FBBF24",
+                        ca_dash="dash",
+                        cross_color="#FF4D4D",
+                        ann_ay=-40,
+                    )
+                    if crossings_star:
+                        rs = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings_star)
+                        inter_msgs.append(f"**STAR** : {rs}")
+                if not df_plot_conc.empty:
+                    crossings_conc = _add_source_traces(
+                        _aggregate_by_pvc(df_plot_conc),
+                        label_prefix="Concurrence",
+                        vol_color="#C084FC",
+                        fill_rgba=None,
+                        ca_color="#FB7185",
+                        ca_dash="dot",
+                        cross_color="#E879F9",
+                        ann_ay=42,
+                    )
+                    if crossings_conc:
+                        rc = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings_conc)
+                        inter_msgs.append(f"**Concurrence** : {rc}")
 
             fig.update_layout(
                 template="plotly_dark",
@@ -1703,19 +1749,12 @@ with tab5:
                     "displaylogo": False,
                     "scrollZoom": False,
                     "modeBarButtonsToRemove": ["lasso2d", "select2d"],
-                    "toImageButtonOptions": {"format": "png", "filename": "graphe_obppc_star_vs_concurrence", "scale": 2},
+                    "toImageButtonOptions": {"format": "png", "filename": "graphe_obppc_marche", "scale": 2},
                 },
             )
 
-            inter_msgs = []
-            if crossings_star:
-                rs = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings_star)
-                inter_msgs.append(f"**STAR** : {rs}")
-            if crossings_conc:
-                rc = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings_conc)
-                inter_msgs.append(f"**Concurrence** : {rc}")
             if inter_msgs:
-                st.info("🎯 Intersections détectées — " + "  ·  ".join(inter_msgs))
+                st.info("🎯 Intersection détectée — " + "  ·  ".join(inter_msgs))
 
             st.markdown("##### 📦 SKU rattachés par prix (PVC)")
             sku_search = st.text_input(
