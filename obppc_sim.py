@@ -37,6 +37,7 @@ st.markdown(
             --accent-green: #34D399;
             --accent-amber: #FBBF24;
             --accent-red: #F87171;
+            --accent-conc: #C084FC;
         }
 
         .stApp,
@@ -290,6 +291,7 @@ st.markdown(
         .obppc td.nowrap { white-space: nowrap; }
         .obppc td.mint { color: var(--accent-mint) !important; font-weight: 600; }
         .obppc td.amber { color: var(--accent-amber) !important; font-weight: 600; }
+        .obppc td.conc { color: var(--accent-conc) !important; font-weight: 600; }
 
         .obppc td.sku-cell {
             text-align: left !important;
@@ -303,6 +305,19 @@ st.markdown(
             background: rgba(94, 234, 212, 0.08);
             border: 1px solid rgba(94, 234, 212, 0.22);
             color: #E2F1EC;
+            border-radius: 4px;
+            padding: 1px 6px;
+            margin: 2px 4px 2px 0;
+            font-size: 0.72rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .sku-pill-conc {
+            display: inline-block;
+            background: rgba(192, 132, 252, 0.12);
+            border: 1px solid rgba(192, 132, 252, 0.35);
+            color: #F3E8FF;
             border-radius: 4px;
             padding: 1px 6px;
             margin: 2px 4px 2px 0;
@@ -454,7 +469,7 @@ def brand_logo_html(marque):
 
 
 # =============================================================================
-# DONNÉES — BI / BG / EAUX / ENERGY
+# DONNÉES — BI / BG / EAUX / ENERGY (PRIX CONSERVÉS INTÉGRALEMENT)
 # =============================================================================
 DATA_BI = [
     {'marque': 'Beaufort', 'role': 'Frequency (Cœur de gamme)', 'format': 'Beaufort 33CL VER', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4500, 'pva': 2900, 'pv_ds': 3500, 'pvc': 4500, 'commentaire': 'OLD 4000 → NEW 4500 (01/12/2026)'},
@@ -759,7 +774,7 @@ def _find_col_index(headers_lower, candidates, exclude=None):
 
 
 @st.cache_data(show_spinner=False)
-def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None):
+def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None, source_label: str = "STAR"):
     bio = io.BytesIO(file_bytes)
     is_csv = filename.lower().endswith('.csv')
     raw = pd.read_csv(bio, header=None) if is_csv else pd.read_excel(bio, sheet_name=sheet_name, header=None)
@@ -767,8 +782,17 @@ def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None):
     header_row = None
     for idx in range(min(10, len(raw))):
         vals = [str(v).strip().lower() for v in raw.iloc[idx].tolist()]
-        has_art = any(k in v for v in vals for k in ('articles', 'article', 'sku', 'libelle', 'produit', 'format'))
-        has_vol = any(k in v for v in vals for k in ('vente', 'hl', 'col', 'volume', 'vol', 'total'))
+        # Prise en charge de 'reference' / 'ref' (export concurrents type data - obppc conc.xlsx)
+        has_art = any(
+            k in v
+            for v in vals
+            for k in ('articles', 'article', 'reference', 'sku', 'libelle', 'produit', 'format')
+        )
+        has_vol = any(
+            k in v
+            for v in vals
+            for k in ('vente', 'hl', 'col', 'volume', 'vol', 'total')
+        )
         if has_art and has_vol:
             header_row = idx
             break
@@ -777,14 +801,30 @@ def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None):
         headers = [str(v).strip() for v in raw.iloc[header_row].tolist()]
         headers_l = [h.lower() for h in headers]
 
-        art_idx = _find_col_index(headers_l, ['articles', 'article', 'sku', 'libelle', 'produit'])
+        art_idx = _find_col_index(
+            headers_l,
+            ['articles', 'article', 'reference', 'sku', 'libelle', 'produit', 'format'],
+        )
         art_idx = 0 if art_idx is None else art_idx
 
-        vol_idx = _find_col_index(headers_l, ['vente', 'col', 'hl', 'volume', 'vol', 'total'], exclude={art_idx})
+        # Priorise la colonne de ventes (ex. 'TOTAL VENTES' année 2026 avant colonne 'Total')
+        vol_idx = _find_col_index(
+            headers_l,
+            ['total ventes', 'vente', 'col', 'hl', 'volume', 'vol', 'total'],
+            exclude={art_idx},
+        )
         vol_idx = (1 if len(headers) > 1 else 0) if vol_idx is None else vol_idx
 
-        yoy_idx = _find_col_index(headers_l, ['evol vente cols direct vs a-1', 'vs a-1', 'evol', 'yoy'], exclude={art_idx, vol_idx})
-        pvc_col_idx = _find_col_index(headers_l, ['pvc', 'prix', 'price', 'tarif'], exclude={art_idx, vol_idx, yoy_idx})
+        yoy_idx = _find_col_index(
+            headers_l,
+            ['evol vente cols direct vs a-1', 'vs a-1', 'evol', 'yoy'],
+            exclude={art_idx, vol_idx},
+        )
+        pvc_col_idx = _find_col_index(
+            headers_l,
+            ['pvc', 'prix', 'price', 'tarif'],
+            exclude={art_idx, vol_idx, yoy_idx},
+        )
 
         selected_cols = [art_idx, vol_idx]
         col_names = ['Article', 'Volume_col']
@@ -846,10 +886,64 @@ def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None):
         df_sku['Marque'] = marques
         df_sku['PVC'] = pvcs
         df_sku['Valeur_CA'] = df_sku['PVC'] * df_sku['Volume_col']
+        df_sku['Source'] = source_label
         return df_sku, True
 
     bio.seek(0)
-    return (pd.read_csv(bio) if is_csv else pd.read_excel(bio, sheet_name=sheet_name)), False
+    df_fallback = pd.read_csv(bio) if is_csv else pd.read_excel(bio, sheet_name=sheet_name)
+    return df_fallback, False
+
+
+def _prepare_uploaded_volume_df(uploaded_file, source_label: str, key_prefix: str):
+    """Charge et normalise un fichier Excel/CSV (STAR ou Concurrent) en retournant (df_matched, df_unmatched)."""
+    if uploaded_file is None:
+        return pd.DataFrame(), pd.DataFrame()
+
+    file_bytes = uploaded_file.getvalue()
+    sheet_choice = None
+    if not uploaded_file.name.lower().endswith(".csv"):
+        xls_vol = pd.ExcelFile(io.BytesIO(file_bytes))
+        if len(xls_vol.sheet_names) == 1:
+            sheet_choice = xls_vol.sheet_names[0]
+        else:
+            sheet_choice = st.selectbox(
+                f"Feuille Excel ({source_label})",
+                xls_vol.sheet_names,
+                key=f"{key_prefix}_sheet_select",
+            )
+
+    df_parsed, is_auto = _parse_volume_sku_bytes(
+        file_bytes, uploaded_file.name, sheet_name=sheet_choice, source_label=source_label
+    )
+
+    if is_auto:
+        df_matched = df_parsed.dropna(subset=["PVC", "Volume_col"]).copy()
+        df_unmatched = df_parsed[df_parsed["PVC"].isna() & df_parsed["Volume_col"].notna()].copy()
+        df_matched["Valeur_CA"] = df_matched["PVC"] * df_matched["Volume_col"]
+        return df_matched, df_unmatched
+
+    # Fallback manuel si les entêtes ne sont pas reconnus automatiquement
+    st.warning(f"Format non reconnu automatiquement pour **{source_label}**. Sélectionnez les colonnes :")
+    cols = list(df_parsed.columns)
+    c1, c2, c3, c4, c5 = st.columns(5)
+    col_seg = c1.selectbox("Segment", cols, index=0, key=f"{key_prefix}_map_seg")
+    col_marque = c2.selectbox("Marque", cols, index=0, key=f"{key_prefix}_map_marque")
+    col_pvc = c3.selectbox("PVC", cols, index=0, key=f"{key_prefix}_map_pvc")
+    col_vol = c4.selectbox("Volume", cols, index=0, key=f"{key_prefix}_map_vol")
+    col_yoy = c5.selectbox("Evol vente cols direct vs A-1", ["(Aucune)"] + cols, index=0, key=f"{key_prefix}_map_yoy")
+    df_manual = pd.DataFrame({
+        "Segment": df_parsed[col_seg].astype(str).str.strip(),
+        "Marque": df_parsed[col_marque].astype(str).str.strip(),
+        "Article": df_parsed[col_marque].astype(str).str.strip(),
+        "PVC": pd.to_numeric(df_parsed[col_pvc], errors="coerce"),
+        "Volume_col": pd.to_numeric(df_parsed[col_vol], errors="coerce"),
+        "YoY_pct_file": _parse_yoy_series(df_parsed[col_yoy]) if col_yoy != "(Aucune)" else np.nan,
+        "Source": source_label,
+    })
+    df_matched = df_manual.dropna(subset=["PVC", "Volume_col"]).copy()
+    df_unmatched = df_manual[df_manual["PVC"].isna() & df_manual["Volume_col"].notna()].copy()
+    df_matched["Valeur_CA"] = df_matched["PVC"] * df_matched["Volume_col"]
+    return df_matched, df_unmatched
 
 
 if 'pap_max_data' not in st.session_state:
@@ -872,7 +966,10 @@ with st.sidebar:
     st.markdown("---")
     if st.button("Réinitialiser", width="stretch"):
         for k in list(st.session_state.keys()):
-            if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor')) or k in ('commentaires', 'pap_max_data', 'ca_cumul_dir_select_v2', 'sku_price_search'):
+            if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor')) or k in (
+                'commentaires', 'pap_max_data', 'ca_cumul_dir_select_v2', 'sku_price_search',
+                'vol_filter_source', 'show_conc_curve',
+            ):
                 del st.session_state[k]
         st.rerun()
     st.markdown("---")
@@ -1221,286 +1318,409 @@ with tab4:
     st.markdown(''.join(html), unsafe_allow_html=True)
 
 with tab5:
-    st.markdown("##### 📈 Cumul Star — Graphe en escalier Volume (col) & Valeur CA (Ar)")
-    st.caption("Moyenne par même prix (PVC) de **Evol vente cols direct vs A-1** (affichée sur le Cumul Volume) · Intersection Volume / CA mise en évidence · Sens cumul CA par défaut : **Droite → Gauche**")
-    vol_file = st.file_uploader("Charger le fichier Volume / SKU", type=["xlsx", "xls", "csv"], key="vol_sku_uploader")
-    if vol_file is not None:
-        file_bytes = vol_file.getvalue()
-        sheet_choice = None
-        if not vol_file.name.lower().endswith(".csv"):
-            xls_vol = pd.ExcelFile(io.BytesIO(file_bytes))
-            sheet_choice = xls_vol.sheet_names[0] if len(xls_vol.sheet_names) == 1 else st.selectbox("Feuille Excel", xls_vol.sheet_names, key="vol_sheet_select")
-        df_parsed, is_star_export = _parse_volume_sku_bytes(file_bytes, vol_file.name, sheet_name=sheet_choice)
-        if is_star_export:
-            df_v = df_parsed.dropna(subset=["PVC", "Volume_col"]).copy()
-            df_v["Valeur_CA"] = df_v["PVC"] * df_v["Volume_col"]
-        else:
-            cols = list(df_parsed.columns)
-            c1, c2, c3, c4, c5 = st.columns(5)
-            col_seg = c1.selectbox("Segment", cols, index=0)
-            col_marque = c2.selectbox("Marque", cols, index=0)
-            col_pvc = c3.selectbox("PVC", cols, index=0)
-            col_vol = c4.selectbox("Volume", cols, index=0)
-            col_yoy = c5.selectbox("Evol vente cols direct vs A-1", ["(Aucune)"] + cols, index=0)
-            df_v = pd.DataFrame({
-                "Segment": df_parsed[col_seg].astype(str).str.strip(),
-                "Marque": df_parsed[col_marque].astype(str).str.strip(),
-                "Article": df_parsed[col_marque].astype(str).str.strip(),
-                "PVC": pd.to_numeric(df_parsed[col_pvc], errors="coerce"),
-                "Volume_col": pd.to_numeric(df_parsed[col_vol], errors="coerce"),
-                "YoY_pct_file": _parse_yoy_series(df_parsed[col_yoy]) if col_yoy != "(Aucune)" else np.nan,
-            }).dropna(subset=["PVC", "Volume_col"])
-            df_v["Valeur_CA"] = df_v["PVC"] * df_v["Volume_col"]
+    st.markdown("##### 📈 Cumul STAR & Concurrents — Graphe en escalier Volume (col) & Valeur CA (Ar)")
+    st.caption(
+        "Chargez vos volumes **STAR** et/ou **Concurrents** (les prix PVC du catalogue OBPPC sont conservés). "
+        "Moyenne par même prix (PVC) de **Evol vente cols direct vs A-1** · Intersection Volume / CA mise en évidence · Sens cumul CA par défaut : **Droite → Gauche**"
+    )
 
-        if not df_v.empty:
-            f1, f2, f3, f4 = st.columns(4)
-            sel_segs = f1.multiselect("Segment", sorted(df_v["Segment"].unique()), default=sorted(df_v["Segment"].unique()), key="vol_filter_seg")
-            df_seg = df_v[df_v["Segment"].isin(sel_segs)]
-            sel_brands = f2.multiselect("Marque", sorted(df_seg["Marque"].unique()), default=sorted(df_seg["Marque"].unique()), key="vol_filter_brand")
-            ca_cumul_mode = f3.selectbox("Mode cumul CA", ["Pourcentage (%)", "Valeur CA (Ar)"], key="ca_cumul_mode_select")
-            ca_cumul_dir = f4.selectbox(
-                "Sens cumul CA",
-                ["Droite → Gauche", "Gauche → Droite"],
-                index=0,
-                key="ca_cumul_dir_select_v2",
+    up_col1, up_col2 = st.columns(2)
+    with up_col1:
+        vol_file = st.file_uploader(
+            "Charger le fichier Volume / SKU — STAR",
+            type=["xlsx", "xls", "csv"],
+            key="vol_sku_uploader",
+        )
+    with up_col2:
+        conc_file = st.file_uploader(
+            "Charger le fichier Volume Concurrents (Excel / CSV)",
+            type=["xlsx", "xls", "csv"],
+            key="vol_conc_uploader",
+        )
+
+    df_star_m, df_star_u = _prepare_uploaded_volume_df(vol_file, "STAR", "vol_star")
+    df_conc_m, df_conc_u = _prepare_uploaded_volume_df(conc_file, "Concurrent", "vol_conc")
+
+    # Résumé du matching concurrents (transparence sur les SKU sans prix dans le catalogue)
+    if conc_file is not None:
+        tot_conc_vol = df_conc_m["Volume_col"].sum() + df_conc_u["Volume_col"].sum()
+        part_matched = (df_conc_m["Volume_col"].sum() / tot_conc_vol * 100.0) if tot_conc_vol > 0 else 0.0
+        if not df_conc_m.empty:
+            st.success(
+                f"✅ **Concurrents chargés** : {len(df_conc_m)} SKU rattachés à un prix OBPPC "
+                f"({fmt(df_conc_m['Volume_col'].sum())} col, **{part_matched:.1f}%** du volume concurrent)."
+            )
+        else:
+            st.warning("Aucun SKU concurrent n'a pu être rattaché à un prix du catalogue OBPPC.")
+
+        if not df_conc_u.empty:
+            with st.expander(
+                f"⚠️ {len(df_conc_u)} SKU concurrents sans prix OBPPC associé "
+                f"({fmt(df_conc_u['Volume_col'].sum())} col — non tracés)",
+                expanded=False,
+            ):
+                st.dataframe(
+                    df_conc_u[["Article", "Marque", "Segment", "Volume_col"]]
+                    .sort_values("Volume_col", ascending=False)
+                    .rename(columns={"Article": "Référence", "Volume_col": "Volume"}),
+                    width="stretch",
+                    hide_index=True,
+                )
+
+    if vol_file is not None and not df_star_u.empty:
+        with st.expander(
+            f"⚠️ {len(df_star_u)} SKU STAR sans prix OBPPC associé "
+            f"({fmt(df_star_u['Volume_col'].sum())} col — non tracés)",
+            expanded=False,
+        ):
+            st.dataframe(
+                df_star_u[["Article", "Marque", "Segment", "Volume_col"]]
+                .sort_values("Volume_col", ascending=False)
+                .rename(columns={"Article": "Référence", "Volume_col": "Volume"}),
+                width="stretch",
+                hide_index=True,
             )
 
-            c_opt1, c_opt2, c_opt3, c_opt4 = st.columns(4)
-            show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
-            show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
-            show_yoy = c_opt3.checkbox("Afficher YoY moyen (Cumul Volume)", value=True, key="show_yoy_labels")
-            highlight_cross = c_opt4.checkbox("Mettre en évidence l'intersection", value=True, key="highlight_cross")
+    frames_to_concat = [x for x in (df_star_m, df_conc_m) if not x.empty]
+    df_v = pd.concat(frames_to_concat, ignore_index=True) if frames_to_concat else pd.DataFrame()
 
-            df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
-            if not df_plot.empty:
-                def _join_skus(series):
-                    items = sorted({str(x).strip() for x in series.dropna() if str(x).strip()})
-                    return " | ".join(items)
+    if not df_v.empty:
+        avail_sources = sorted(df_v["Source"].unique())
+        f0, f1, f2, f3, f4 = st.columns(5)
+        sel_sources = f0.multiselect("Source", avail_sources, default=avail_sources, key="vol_filter_source")
+        df_src = df_v[df_v["Source"].isin(sel_sources)]
 
-                agg_plot = (
-                    df_plot.groupby("PVC", as_index=False)
-                    .agg(
-                        Nb_SKU=("Article", "nunique"),
-                        Volume_col=("Volume_col", "sum"),
-                        Valeur_CA=("Valeur_CA", "sum"),
-                        YoY_moy_pct=("YoY_pct_file", "mean"),
-                        SKUs=("Article", _join_skus),
+        avail_segs = sorted(df_src["Segment"].unique())
+        sel_segs = f1.multiselect("Segment", avail_segs, default=avail_segs, key="vol_filter_seg")
+        df_seg = df_src[df_src["Segment"].isin(sel_segs)]
+
+        avail_brands = sorted(df_seg["Marque"].unique())
+        sel_brands = f2.multiselect("Marque", avail_brands, default=avail_brands, key="vol_filter_brand")
+
+        ca_cumul_mode = f3.selectbox("Mode cumul CA", ["Pourcentage (%)", "Valeur CA (Ar)"], key="ca_cumul_mode_select")
+        ca_cumul_dir = f4.selectbox(
+            "Sens cumul CA",
+            ["Droite → Gauche", "Gauche → Droite"],
+            index=0,
+            key="ca_cumul_dir_select_v2",
+        )
+
+        c_opt1, c_opt2, c_opt3, c_opt4, c_opt5 = st.columns(5)
+        show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
+        show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
+        show_yoy = c_opt3.checkbox("Afficher YoY moyen (Cumul Volume)", value=True, key="show_yoy_labels")
+        highlight_cross = c_opt4.checkbox("Mettre en évidence l'intersection", value=True, key="highlight_cross")
+        show_conc_curve = c_opt5.checkbox(
+            "Superposer courbe Concurrents",
+            value=("Concurrent" in sel_sources and "STAR" in sel_sources),
+            key="show_conc_curve",
+        )
+
+        df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
+        if not df_plot.empty:
+            def _join_skus_with_source(sub_df):
+                seen = {}
+                for _, r_item in sub_df.iterrows():
+                    art_txt = str(r_item["Article"]).strip()
+                    if art_txt:
+                        src_txt = str(r_item["Source"])
+                        key_pair = (art_txt, src_txt)
+                        seen[key_pair] = True
+                return seen
+
+            pvc_groups = []
+            for pvc_val, grp in df_plot.groupby("PVC"):
+                vol_star = grp.loc[grp["Source"] == "STAR", "Volume_col"].sum()
+                vol_conc = grp.loc[grp["Source"] == "Concurrent", "Volume_col"].sum()
+                sku_pairs = sorted(_join_skus_with_source(grp).keys())
+                pvc_groups.append({
+                    "PVC": float(pvc_val),
+                    "Nb_SKU": grp["Article"].nunique(),
+                    "Volume_STAR": float(vol_star),
+                    "Volume_Conc": float(vol_conc),
+                    "Volume_col": float(grp["Volume_col"].sum()),
+                    "Valeur_CA": float(grp["Valeur_CA"].sum()),
+                    "YoY_moy_pct": grp["YoY_pct_file"].mean(),
+                    "SKU_Pairs": sku_pairs,
+                    "SKUs": " | ".join(
+                        f"{a} [CONC]" if s == "Concurrent" else a for a, s in sku_pairs
+                    ),
+                })
+
+            agg_plot = pd.DataFrame(pvc_groups).sort_values("PVC", ascending=True).reset_index(drop=True)
+            total_vol = agg_plot["Volume_col"].sum()
+            total_vol_conc = agg_plot["Volume_Conc"].sum()
+            total_val = agg_plot["Valeur_CA"].sum()
+
+            agg_plot["Vol_pct"] = agg_plot["Volume_col"] / total_vol * 100.0 if total_vol > 0 else 0.0
+            agg_plot["Cumul_Vol_pct"] = agg_plot["Vol_pct"].cumsum()
+            agg_plot["Cumul_Vol_Conc_pct"] = (
+                (agg_plot["Volume_Conc"] / total_vol_conc * 100.0).cumsum()
+                if total_vol_conc > 0
+                else 0.0
+            )
+
+            cumul_ca_val = (
+                agg_plot["Valeur_CA"].cumsum()
+                if ca_cumul_dir == "Gauche → Droite"
+                else agg_plot["Valeur_CA"].iloc[::-1].cumsum().iloc[::-1]
+            )
+            agg_plot["Cumul_CA"] = (
+                cumul_ca_val / total_val * 100.0
+                if (ca_cumul_mode == "Pourcentage (%)" and total_val > 0)
+                else cumul_ca_val
+            )
+            y2_label = "Cumul CA (%)" if ca_cumul_mode == "Pourcentage (%)" else "Cumul CA (Ar)"
+
+            # Libellé dynamique selon les sources actives
+            if sel_sources == ["Concurrent"]:
+                vol_curve_label = "Cumul Volume Concurrents (% col)"
+            elif sel_sources == ["STAR"]:
+                vol_curve_label = "Cumul Volume STAR (% col)"
+            else:
+                vol_curve_label = "Cumul Volume Total — STAR + Conc. (% col)"
+
+            fig, ax1 = plt.subplots(figsize=(13.6, 6.4))
+            fig.patch.set_facecolor("#0B1718")
+            ax1.set_facecolor("#0B1718")
+
+            x_vals = agg_plot["PVC"].to_numpy(dtype=float)
+            y_vol = agg_plot["Cumul_Vol_pct"].to_numpy(dtype=float)
+            y_vol_conc = agg_plot["Cumul_Vol_Conc_pct"].to_numpy(dtype=float)
+            y_ca = agg_plot["Cumul_CA"].to_numpy(dtype=float)
+
+            step_line = ax1.step(x_vals, y_vol, where="post", color="#5EEAD4", linewidth=2.4, label=vol_curve_label)
+            ax1.fill_between(x_vals, y_vol, step="post", color="#5EEAD4", alpha=0.14)
+
+            conc_line = []
+            if show_conc_curve and total_vol_conc > 0 and sel_sources != ["Concurrent"]:
+                conc_line = ax1.step(
+                    x_vals,
+                    y_vol_conc,
+                    where="post",
+                    color="#C084FC",
+                    linewidth=2.0,
+                    linestyle="-.",
+                    label="Cumul Volume Concurrents seul (%)",
+                )
+
+            ax1.set_xlabel("PVC (Ar)", color="#E8F0ED")
+            ax1.set_ylabel("Cumul Volume (% col)", color="#5EEAD4")
+            ax1.tick_params(axis="y", colors="#5EEAD4")
+            ax1.tick_params(axis="x", colors="#E8F0ED")
+            ax1.grid(axis="y", linestyle="--", alpha=0.2, color="#9CB4AA")
+            ax1.xaxis.set_major_formatter(
+                mticker.FuncFormatter(lambda v, _: f"{int(v):,}".replace(",", " "))
+            )
+
+            ax2 = ax1.twinx()
+            ca_line = ax2.step(
+                x_vals, y_ca, where="post", color="#FBBF24", linewidth=2.2, linestyle="--",
+                label=f"{y2_label} ({ca_cumul_dir})",
+            )
+            ax2.set_ylabel(y2_label, color="#FBBF24")
+            ax2.tick_params(axis="y", colors="#FBBF24")
+
+            crossings = _find_intersections(x_vals, y_vol, y_ca) if ca_cumul_mode == "Pourcentage (%)" else []
+
+            def _fmt_yoy_clean(v):
+                return "—" if pd.isna(v) else f"{v:+.1f}%"
+
+            step_stride = max(1, len(x_vals) // 10)
+
+            if show_vol_labels:
+                for i in range(len(x_vals)):
+                    if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
+                        continue
+                    xv, yv, yoy_v = x_vals[i], y_vol[i], agg_plot["YoY_moy_pct"].iloc[i]
+                    txt = f"{int(xv):,} Ar · {yv:.0f}%" + (f" · YoY {_fmt_yoy_clean(yoy_v)}" if show_yoy else "")
+                    dy = -18 if (i % 2 == 1 or yv > 90) else 14
+                    ax1.annotate(
+                        txt.replace(",", " "),
+                        xy=(xv, yv), xytext=(0, dy), textcoords="offset points",
+                        ha="center", fontsize=7.2, color="#5EEAD4",
+                        bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#5EEAD4", lw=0.5, alpha=0.92),
                     )
-                    .sort_values("PVC", ascending=True)
-                    .reset_index(drop=True)
-                )
-                total_vol = agg_plot["Volume_col"].sum()
-                total_val = agg_plot["Valeur_CA"].sum()
-                agg_plot["Vol_pct"] = agg_plot["Volume_col"] / total_vol * 100.0 if total_vol > 0 else 0.0
-                agg_plot["Cumul_Vol_pct"] = agg_plot["Vol_pct"].cumsum()
-                cumul_ca_val = (
-                    agg_plot["Valeur_CA"].cumsum()
-                    if ca_cumul_dir == "Gauche → Droite"
-                    else agg_plot["Valeur_CA"].iloc[::-1].cumsum().iloc[::-1]
-                )
-                agg_plot["Cumul_CA"] = (
-                    cumul_ca_val / total_val * 100.0
-                    if (ca_cumul_mode == "Pourcentage (%)" and total_val > 0)
-                    else cumul_ca_val
-                )
-                y2_label = "Cumul CA (%)" if ca_cumul_mode == "Pourcentage (%)" else "Cumul CA (Ar)"
 
-                fig, ax1 = plt.subplots(figsize=(13.6, 6.4))
-                fig.patch.set_facecolor("#0B1718")
-                ax1.set_facecolor("#0B1718")
+            if show_ca_labels:
+                ca_max = max(float(np.max(np.abs(y_ca))), 1.0)
+                for i in range(len(x_vals)):
+                    if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
+                        continue
+                    xv, yc = x_vals[i], y_ca[i]
+                    val_txt = f"{yc:.0f}%" if ca_cumul_mode == "Pourcentage (%)" else (f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k")
+                    txt = f"{int(xv):,} Ar · {val_txt}"
+                    dy = -26 if (i % 2 == 0 or yc / ca_max > 0.88) else 22
+                    ax2.annotate(
+                        txt.replace(",", " "),
+                        xy=(xv, yc), xytext=(0, dy), textcoords="offset points",
+                        ha="center", fontsize=7.2, color="#FBBF24",
+                        bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#FBBF24", lw=0.5, alpha=0.92),
+                    )
 
-                x_vals = agg_plot["PVC"].to_numpy(dtype=float)
-                y_vol = agg_plot["Cumul_Vol_pct"].to_numpy(dtype=float)
-                y_ca = agg_plot["Cumul_CA"].to_numpy(dtype=float)
+            if highlight_cross and crossings:
+                for idx_c, (xc, yc) in enumerate(crossings):
+                    ax1.axvline(xc, color="#FF4D4D", linestyle=":", linewidth=1.8, alpha=0.95, zorder=4)
+                    ax1.scatter([xc], [yc], s=260, facecolors="none", edgecolors="#FF4D4D", linewidths=2.5, zorder=8)
+                    ax1.scatter([xc], [yc], s=65, color="#FF4D4D", edgecolors="#FFFFFF", linewidths=1.0, zorder=9)
+                    ax1.annotate(
+                        f"Intersection · {int(round(xc)):,} Ar ({yc:.1f}%)".replace(",", " "),
+                        xy=(xc, yc), xytext=(18, 22 if idx_c % 2 == 0 else -26),
+                        textcoords="offset points", ha="left", va="center",
+                        fontsize=8.6, fontweight="bold", color="#FFFFFF",
+                        arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.6),
+                        bbox=dict(boxstyle="round,pad=0.35", fc="#3B0D14", ec="#FF4D4D", lw=1.4),
+                        zorder=10,
+                    )
 
-                step_line = ax1.step(x_vals, y_vol, where="post", color="#5EEAD4", linewidth=2.4, label="Cumul Volume (% col)")
-                ax1.fill_between(x_vals, y_vol, step="post", color="#5EEAD4", alpha=0.14)
-                ax1.set_xlabel("PVC (Ar)", color="#E8F0ED")
-                ax1.set_ylabel("Cumul Volume (% col)", color="#5EEAD4")
-                ax1.tick_params(axis="y", colors="#5EEAD4")
-                ax1.tick_params(axis="x", colors="#E8F0ED")
-                ax1.grid(axis="y", linestyle="--", alpha=0.2, color="#9CB4AA")
-                ax1.xaxis.set_major_formatter(
-                    mticker.FuncFormatter(lambda v, _: f"{int(v):,}".replace(",", " "))
-                )
+            ax1.set_ylim(0, max(118, float(np.max(y_vol)) * 1.18))
+            if ca_cumul_mode == "Pourcentage (%)":
+                ax2.set_ylim(0, max(118, float(np.max(y_ca)) * 1.18))
 
-                ax2 = ax1.twinx()
-                ca_line = ax2.step(x_vals, y_ca, where="post", color="#FBBF24", linewidth=2.2, linestyle="--", label=f"{y2_label} ({ca_cumul_dir})")
-                ax2.set_ylabel(y2_label, color="#FBBF24")
-                ax2.tick_params(axis="y", colors="#FBBF24")
+            lines = step_line + conc_line + ca_line
+            labels = [l.get_label() for l in lines]
+            if highlight_cross and crossings:
+                lines.append(Line2D([0], [0], marker="o", color="none", markerfacecolor="#FF4D4D", markeredgecolor="#FFFFFF", markersize=8))
+                labels.append("Intersection Volume / CA")
+            ax1.legend(
+                lines, labels, loc="lower center", bbox_to_anchor=(0.5, 1.02),
+                ncol=min(4, len(labels)), frameon=True, facecolor="#111F21", edgecolor="#2D4040",
+            )
+            fig.tight_layout()
+            st.pyplot(fig, width="stretch")
+            plt.close(fig)
 
-                crossings = _find_intersections(x_vals, y_vol, y_ca) if ca_cumul_mode == "Pourcentage (%)" else []
+            if crossings:
+                resume = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings)
+                st.info(f"🎯 Intersection détectée : {resume}")
 
-                def _fmt_yoy_clean(v):
-                    return "—" if pd.isna(v) else f"{v:+.1f}%"
+            st.markdown("##### 📦 SKU rattachés par prix (PVC)")
+            sku_search = st.text_input(
+                "Filtrer les SKU / prix",
+                placeholder="Ex. 4500, Beaufort, COCA, CONC...",
+                key="sku_price_search",
+            ).strip().lower()
 
-                step_stride = max(1, len(x_vals) // 10)
+            if sku_search:
+                def _match_row(row_item):
+                    pvc_str = f"{int(row_item['PVC']):,} Ar".replace(",", " ").lower()
+                    pvc_raw = str(int(row_item["PVC"]))
+                    skus_str = str(row_item["SKUs"]).lower()
+                    return (sku_search in pvc_str) or (sku_search in pvc_raw) or (sku_search in skus_str)
 
-                if show_vol_labels:
-                    for i in range(len(x_vals)):
-                        if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
-                            continue
-                        xv, yv, yoy_v = x_vals[i], y_vol[i], agg_plot["YoY_moy_pct"].iloc[i]
-                        txt = f"{int(xv):,} Ar · {yv:.0f}%" + (f" · YoY {_fmt_yoy_clean(yoy_v)}" if show_yoy else "")
-                        dy = -18 if (i % 2 == 1 or yv > 90) else 14
-                        ax1.annotate(
-                            txt.replace(",", " "),
-                            xy=(xv, yv), xytext=(0, dy), textcoords="offset points",
-                            ha="center", fontsize=7.2, color="#5EEAD4",
-                            bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#5EEAD4", lw=0.5, alpha=0.92),
-                        )
+                agg_tbl = agg_plot[agg_plot.apply(_match_row, axis=1)].copy()
+            else:
+                agg_tbl = agg_plot.copy()
 
-                if show_ca_labels:
-                    ca_max = max(float(np.max(np.abs(y_ca))), 1.0)
-                    for i in range(len(x_vals)):
-                        if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
-                            continue
-                        xv, yc = x_vals[i], y_ca[i]
-                        val_txt = f"{yc:.0f}%" if ca_cumul_mode == "Pourcentage (%)" else (f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k")
-                        txt = f"{int(xv):,} Ar · {val_txt}"
-                        dy = -26 if (i % 2 == 0 or yc / ca_max > 0.88) else 22
-                        ax2.annotate(
-                            txt.replace(",", " "),
-                            xy=(xv, yc), xytext=(0, dy), textcoords="offset points",
-                            ha="center", fontsize=7.2, color="#FBBF24",
-                            bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#FBBF24", lw=0.5, alpha=0.92),
-                        )
+            if agg_tbl.empty:
+                st.info("Aucun prix ou SKU ne correspond au filtre.")
+            else:
+                show_split_cols = ("STAR" in sel_sources and "Concurrent" in sel_sources)
+                tbl_html = [
+                    '<div class="obppc-wrap"><table class="obppc"><thead><tr>',
+                    '<th class="right">PVC (Ar)</th>',
+                    '<th>Nb SKU</th>',
+                ]
+                if show_split_cols:
+                    tbl_html.append('<th class="right">Vol STAR</th><th class="right">Vol Conc.</th>')
+                tbl_html.extend([
+                    '<th class="right">Volume Total</th>',
+                    '<th class="right">Part Vol</th>',
+                    '<th class="right">Cumul Vol</th>',
+                    '<th class="right">Valeur CA (Ar)</th>',
+                    f'<th class="right">{html_escape(y2_label)}</th>',
+                    '<th class="right">YoY moy.</th>',
+                    '<th class="left">SKU rattachés</th>',
+                    '</tr></thead><tbody>',
+                ])
+                for _, r_sku in agg_tbl.iterrows():
+                    pvc_txt = f"{int(r_sku['PVC']):,} Ar".replace(",", " ")
+                    cumul_ca_txt = (
+                        f"{r_sku['Cumul_CA']:.1f}%"
+                        if ca_cumul_mode == "Pourcentage (%)"
+                        else fmt(r_sku["Cumul_CA"])
+                    )
+                    yoy_v = r_sku["YoY_moy_pct"]
+                    if pd.isna(yoy_v):
+                        yoy_cell = '<span class="muted">—</span>'
+                    elif yoy_v > 0:
+                        yoy_cell = f'<span class="ok">{yoy_v:+.1f}%</span>'
+                    elif yoy_v < 0:
+                        yoy_cell = f'<span class="ko">{yoy_v:+.1f}%</span>'
+                    else:
+                        yoy_cell = '<span class="muted">0.0%</span>'
 
-                if highlight_cross and crossings:
-                    for idx_c, (xc, yc) in enumerate(crossings):
-                        ax1.axvline(xc, color="#FF4D4D", linestyle=":", linewidth=1.8, alpha=0.95, zorder=4)
-                        ax1.scatter([xc], [yc], s=260, facecolors="none", edgecolors="#FF4D4D", linewidths=2.5, zorder=8)
-                        ax1.scatter([xc], [yc], s=65, color="#FF4D4D", edgecolors="#FFFFFF", linewidths=1.0, zorder=9)
-                        ax1.annotate(
-                            f"Intersection · {int(round(xc)):,} Ar ({yc:.1f}%)".replace(",", " "),
-                            xy=(xc, yc), xytext=(18, 22 if idx_c % 2 == 0 else -26),
-                            textcoords="offset points", ha="left", va="center",
-                            fontsize=8.6, fontweight="bold", color="#FFFFFF",
-                            arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.6),
-                            bbox=dict(boxstyle="round,pad=0.35", fc="#3B0D14", ec="#FF4D4D", lw=1.4),
-                            zorder=10,
-                        )
-
-                ax1.set_ylim(0, max(118, float(np.max(y_vol)) * 1.18))
-                if ca_cumul_mode == "Pourcentage (%)":
-                    ax2.set_ylim(0, max(118, float(np.max(y_ca)) * 1.18))
-
-                lines = step_line + ca_line
-                labels = [l.get_label() for l in lines]
-                if highlight_cross and crossings:
-                    lines.append(Line2D([0], [0], marker="o", color="none", markerfacecolor="#FF4D4D", markeredgecolor="#FFFFFF", markersize=8))
-                    labels.append("Intersection Volume / CA")
-                ax1.legend(lines, labels, loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3 if (highlight_cross and crossings) else 2, frameon=True, facecolor="#111F21", edgecolor="#2D4040")
-                fig.tight_layout()
-                st.pyplot(fig, width="stretch")
-                plt.close(fig)
-
-                if crossings:
-                    resume = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings)
-                    st.info(f"🎯 Intersection détectée : {resume}")
-
-                st.markdown("##### 📦 SKU rattachés par prix (PVC)")
-                sku_search = st.text_input(
-                    "Filtrer les SKU / prix",
-                    placeholder="Ex. 4500, Beaufort, CAN...",
-                    key="sku_price_search",
-                ).strip().lower()
-
-                if sku_search:
-                    def _match_row(row_item):
-                        pvc_str = f"{int(row_item['PVC']):,} Ar".replace(",", " ").lower()
-                        pvc_raw = str(int(row_item["PVC"]))
-                        skus_str = str(row_item["SKUs"]).lower()
-                        return (sku_search in pvc_str) or (sku_search in pvc_raw) or (sku_search in skus_str)
-
-                    agg_tbl = agg_plot[agg_plot.apply(_match_row, axis=1)].copy()
-                else:
-                    agg_tbl = agg_plot.copy()
-
-                if agg_tbl.empty:
-                    st.info("Aucun prix ou SKU ne correspond au filtre.")
-                else:
-                    tbl_html = [
-                        '<div class="obppc-wrap"><table class="obppc"><thead><tr>',
-                        '<th class="right">PVC (Ar)</th>',
-                        '<th>Nb SKU</th>',
-                        '<th class="right">Volume (col)</th>',
-                        '<th class="right">Part Vol</th>',
-                        '<th class="right">Cumul Vol</th>',
-                        '<th class="right">Valeur CA (Ar)</th>',
-                        f'<th class="right">{html_escape(y2_label)}</th>',
-                        '<th class="right">YoY moy.</th>',
-                        '<th class="left">SKU rattachés</th>',
-                        '</tr></thead><tbody>',
-                    ]
-                    for _, r_sku in agg_tbl.iterrows():
-                        pvc_txt = f"{int(r_sku['PVC']):,} Ar".replace(",", " ")
-                        cumul_ca_txt = (
-                            f"{r_sku['Cumul_CA']:.1f}%"
-                            if ca_cumul_mode == "Pourcentage (%)"
-                            else fmt(r_sku["Cumul_CA"])
-                        )
-                        yoy_v = r_sku["YoY_moy_pct"]
-                        if pd.isna(yoy_v):
-                            yoy_cell = '<span class="muted">—</span>'
-                        elif yoy_v > 0:
-                            yoy_cell = f'<span class="ok">{yoy_v:+.1f}%</span>'
-                        elif yoy_v < 0:
-                            yoy_cell = f'<span class="ko">{yoy_v:+.1f}%</span>'
+                    sku_pills_list = []
+                    for art_name, src_name in r_sku["SKU_Pairs"]:
+                        if src_name == "Concurrent":
+                            sku_pills_list.append(f'<span class="sku-pill-conc">{html_escape(art_name)} · CONC</span>')
                         else:
-                            yoy_cell = '<span class="muted">0.0%</span>'
+                            sku_pills_list.append(f'<span class="sku-pill">{html_escape(art_name)}</span>')
+                    sku_pills = "".join(sku_pills_list) if sku_pills_list else '<span class="muted">—</span>'
 
-                        sku_list = [s.strip() for s in str(r_sku["SKUs"]).split(" | ") if s.strip()]
-                        sku_pills = (
-                            "".join(f'<span class="sku-pill">{html_escape(s)}</span>' for s in sku_list)
-                            if sku_list
-                            else '<span class="muted">—</span>'
-                        )
-                        tbl_html.append(
-                            '<tr>'
-                            f'<td class="bold nowrap">{pvc_txt}</td>'
-                            f'<td class="center nowrap">{int(r_sku["Nb_SKU"])}</td>'
-                            f'<td class="nowrap">{fmt(r_sku["Volume_col"])}</td>'
-                            f'<td class="muted nowrap">{r_sku["Vol_pct"]:.1f}%</td>'
-                            f'<td class="mint nowrap">{r_sku["Cumul_Vol_pct"]:.1f}%</td>'
-                            f'<td class="nowrap">{fmt(r_sku["Valeur_CA"])}</td>'
-                            f'<td class="amber nowrap">{cumul_ca_txt}</td>'
-                            f'<td class="nowrap">{yoy_cell}</td>'
-                            f'<td class="sku-cell">{sku_pills}</td>'
-                            '</tr>'
-                        )
-
+                    split_tds = (
+                        f'<td class="mint nowrap">{fmt(r_sku["Volume_STAR"])}</td>'
+                        f'<td class="conc nowrap">{fmt(r_sku["Volume_Conc"])}</td>'
+                        if show_split_cols else ""
+                    )
                     tbl_html.append(
-                        '</tbody><tfoot><tr>'
-                        f'<td class="nowrap">Total ({len(agg_tbl)} prix)</td>'
-                        f'<td class="center nowrap">{int(agg_tbl["Nb_SKU"].sum())}</td>'
-                        f'<td class="nowrap">{fmt(agg_tbl["Volume_col"].sum())}</td>'
-                        f'<td class="nowrap">{agg_tbl["Vol_pct"].sum():.1f}%</td>'
-                        '<td class="nowrap">—</td>'
-                        f'<td class="nowrap">{fmt(agg_tbl["Valeur_CA"].sum())}</td>'
-                        '<td class="nowrap">—</td>'
-                        '<td class="nowrap">—</td>'
-                        f'<td class="left">{int(agg_tbl["Nb_SKU"].sum())} SKU affichés</td>'
-                        '</tr></tfoot></table></div>'
+                        '<tr>'
+                        f'<td class="bold nowrap">{pvc_txt}</td>'
+                        f'<td class="center nowrap">{int(r_sku["Nb_SKU"])}</td>'
+                        f'{split_tds}'
+                        f'<td class="nowrap">{fmt(r_sku["Volume_col"])}</td>'
+                        f'<td class="muted nowrap">{r_sku["Vol_pct"]:.1f}%</td>'
+                        f'<td class="mint nowrap">{r_sku["Cumul_Vol_pct"]:.1f}%</td>'
+                        f'<td class="nowrap">{fmt(r_sku["Valeur_CA"])}</td>'
+                        f'<td class="amber nowrap">{cumul_ca_txt}</td>'
+                        f'<td class="nowrap">{yoy_cell}</td>'
+                        f'<td class="sku-cell">{sku_pills}</td>'
+                        '</tr>'
                     )
-                    st.markdown("".join(tbl_html), unsafe_allow_html=True)
 
-                with st.expander("📋 Vue tableur triable / téléchargeable", expanded=False):
-                    st.dataframe(
-                        agg_tbl.rename(columns={
-                            "PVC": "PVC (Ar)",
-                            "Nb_SKU": "Nb SKU",
-                            "Volume_col": "Volume (col)",
-                            "Valeur_CA": "Valeur CA (Ar)",
-                            "YoY_moy_pct": "YoY moyen PVC (%)",
-                            "Vol_pct": "Part Vol (%)",
-                            "Cumul_Vol_pct": "Cumul Vol (%)",
-                            "Cumul_CA": y2_label,
-                            "SKUs": "SKU rattachés",
-                        }),
-                        width="stretch",
-                        hide_index=True,
-                    )
+                split_tfoot = (
+                    f'<td class="nowrap">{fmt(agg_tbl["Volume_STAR"].sum())}</td>'
+                    f'<td class="nowrap">{fmt(agg_tbl["Volume_Conc"].sum())}</td>'
+                    if show_split_cols else ""
+                )
+                tbl_html.append(
+                    '</tbody><tfoot><tr>'
+                    f'<td class="nowrap">Total ({len(agg_tbl)} prix)</td>'
+                    f'<td class="center nowrap">{int(agg_tbl["Nb_SKU"].sum())}</td>'
+                    f'{split_tfoot}'
+                    f'<td class="nowrap">{fmt(agg_tbl["Volume_col"].sum())}</td>'
+                    f'<td class="nowrap">{agg_tbl["Vol_pct"].sum():.1f}%</td>'
+                    '<td class="nowrap">—</td>'
+                    f'<td class="nowrap">{fmt(agg_tbl["Valeur_CA"].sum())}</td>'
+                    '<td class="nowrap">—</td>'
+                    '<td class="nowrap">—</td>'
+                    f'<td class="left">{int(agg_tbl["Nb_SKU"].sum())} SKU affichés</td>'
+                    '</tr></tfoot></table></div>'
+                )
+                st.markdown("".join(tbl_html), unsafe_allow_html=True)
+
+            with st.expander("📋 Vue tableur triable / téléchargeable", expanded=False):
+                export_cols = [
+                    "PVC", "Nb_SKU", "Volume_STAR", "Volume_Conc", "Volume_col",
+                    "Vol_pct", "Cumul_Vol_pct", "Valeur_CA", "Cumul_CA", "YoY_moy_pct", "SKUs",
+                ]
+                st.dataframe(
+                    agg_tbl[export_cols].rename(columns={
+                        "PVC": "PVC (Ar)",
+                        "Nb_SKU": "Nb SKU",
+                        "Volume_STAR": "Volume STAR",
+                        "Volume_Conc": "Volume Concurrents",
+                        "Volume_col": "Volume Total (col)",
+                        "Valeur_CA": "Valeur CA (Ar)",
+                        "YoY_moy_pct": "YoY moyen PVC (%)",
+                        "Vol_pct": "Part Vol (%)",
+                        "Cumul_Vol_pct": "Cumul Vol (%)",
+                        "Cumul_CA": y2_label,
+                        "SKUs": "SKU rattachés",
+                    }),
+                    width="stretch",
+                    hide_index=True,
+                )
 
 # =============================================================================
 # EXPORT
