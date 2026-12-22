@@ -1123,6 +1123,8 @@ d['pap_max'] = d.apply(lambda r: st.session_state.pap_max_data.get((r['marque'],
 d['marge_pdv_pap_max'] = d['pap_max'] - d['pvc']
 d['marge_pdv_pap_max_pct'] = d['marge_pdv_pap_max'] / d['pvc'].replace(0, pd.NA)
 d['commentaire'] = d.apply(lambda r: st.session_state.commentaires.get((r['marque'], r['format']), r.get('commentaire', '')), axis=1)
+# Tri automatique par prix au litre NEW PVC (P/L) du plus élevé au moins élevé
+d = d.sort_values(by=['prop_p_litre', 'marque', 'format'], ascending=[False, True, True], na_position='last').reset_index(drop=True)
 
 # =============================================================================
 # KPI & VUE D'ENSEMBLE (OLD PVC & NEW PVC REGROUPÉS + INDEX P/L NEW PVC)
