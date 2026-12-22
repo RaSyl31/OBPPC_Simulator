@@ -4,9 +4,7 @@ import io
 from pathlib import Path
 import re
 
-import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
-import matplotlib.ticker as mticker
+import plotly.graph_objects as go
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -1405,16 +1403,11 @@ with tab5:
             key="ca_cumul_dir_select_v2",
         )
 
-        c_opt1, c_opt2, c_opt3, c_opt4, c_opt5 = st.columns(5)
-        show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
-        show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
-        show_yoy = c_opt3.checkbox("Afficher YoY moyen (Cumul Volume)", value=True, key="show_yoy_labels")
+        c_opt1, c_opt2, c_opt3, c_opt4 = st.columns(4)
+        show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=False, key="show_vol_labels")
+        show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=False, key="show_ca_labels")
+        show_yoy = c_opt3.checkbox("YoY moyen (info-bulle / étiquettes)", value=True, key="show_yoy_labels")
         highlight_cross = c_opt4.checkbox("Mettre en évidence l'intersection", value=True, key="highlight_cross")
-        show_conc_curve = c_opt5.checkbox(
-            "Superposer courbe Concurrents",
-            value=("Concurrent" in sel_sources and "STAR" in sel_sources),
-            key="show_conc_curve",
-        )
 
         df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
         if not df_plot.empty:
@@ -1424,175 +1417,305 @@ with tab5:
                     art_txt = str(r_item["Article"]).strip()
                     if art_txt:
                         src_txt = str(r_item["Source"])
-                        key_pair = (art_txt, src_txt)
-                        seen[key_pair] = True
+                        seen[(art_txt, src_txt)] = True
                 return seen
 
-            pvc_groups = []
-            for pvc_val, grp in df_plot.groupby("PVC"):
-                vol_star = grp.loc[grp["Source"] == "STAR", "Volume_col"].sum()
-                vol_conc = grp.loc[grp["Source"] == "Concurrent", "Volume_col"].sum()
-                sku_pairs = sorted(_join_skus_with_source(grp).keys())
-                pvc_groups.append({
-                    "PVC": float(pvc_val),
-                    "Nb_SKU": grp["Article"].nunique(),
-                    "Volume_STAR": float(vol_star),
-                    "Volume_Conc": float(vol_conc),
-                    "Volume_col": float(grp["Volume_col"].sum()),
-                    "Valeur_CA": float(grp["Valeur_CA"].sum()),
-                    "YoY_moy_pct": grp["YoY_pct_file"].mean(),
-                    "SKU_Pairs": sku_pairs,
-                    "SKUs": " | ".join(
-                        f"{a} [CONC]" if s == "Concurrent" else a for a, s in sku_pairs
-                    ),
-                })
-
-            agg_plot = pd.DataFrame(pvc_groups).sort_values("PVC", ascending=True).reset_index(drop=True)
-            total_vol = agg_plot["Volume_col"].sum()
-            total_vol_conc = agg_plot["Volume_Conc"].sum()
-            total_val = agg_plot["Valeur_CA"].sum()
-
-            agg_plot["Vol_pct"] = agg_plot["Volume_col"] / total_vol * 100.0 if total_vol > 0 else 0.0
-            agg_plot["Cumul_Vol_pct"] = agg_plot["Vol_pct"].cumsum()
-            agg_plot["Cumul_Vol_Conc_pct"] = (
-                (agg_plot["Volume_Conc"] / total_vol_conc * 100.0).cumsum()
-                if total_vol_conc > 0
-                else 0.0
-            )
-
-            cumul_ca_val = (
-                agg_plot["Valeur_CA"].cumsum()
-                if ca_cumul_dir == "Gauche → Droite"
-                else agg_plot["Valeur_CA"].iloc[::-1].cumsum().iloc[::-1]
-            )
-            agg_plot["Cumul_CA"] = (
-                cumul_ca_val / total_val * 100.0
-                if (ca_cumul_mode == "Pourcentage (%)" and total_val > 0)
-                else cumul_ca_val
-            )
-            y2_label = "Cumul CA (%)" if ca_cumul_mode == "Pourcentage (%)" else "Cumul CA (Ar)"
-
-            # Libellé dynamique selon les sources actives
-            if sel_sources == ["Concurrent"]:
-                vol_curve_label = "Cumul Volume Concurrents (% col)"
-            elif sel_sources == ["STAR"]:
-                vol_curve_label = "Cumul Volume STAR (% col)"
-            else:
-                vol_curve_label = "Cumul Volume Total — STAR + Conc. (% col)"
-
-            fig, ax1 = plt.subplots(figsize=(13.6, 6.4))
-            fig.patch.set_facecolor("#0B1718")
-            ax1.set_facecolor("#0B1718")
-
-            x_vals = agg_plot["PVC"].to_numpy(dtype=float)
-            y_vol = agg_plot["Cumul_Vol_pct"].to_numpy(dtype=float)
-            y_vol_conc = agg_plot["Cumul_Vol_Conc_pct"].to_numpy(dtype=float)
-            y_ca = agg_plot["Cumul_CA"].to_numpy(dtype=float)
-
-            step_line = ax1.step(x_vals, y_vol, where="post", color="#5EEAD4", linewidth=2.4, label=vol_curve_label)
-            ax1.fill_between(x_vals, y_vol, step="post", color="#5EEAD4", alpha=0.14)
-
-            conc_line = []
-            if show_conc_curve and total_vol_conc > 0 and sel_sources != ["Concurrent"]:
-                conc_line = ax1.step(
-                    x_vals,
-                    y_vol_conc,
-                    where="post",
-                    color="#C084FC",
-                    linewidth=2.0,
-                    linestyle="-.",
-                    label="Cumul Volume Concurrents seul (%)",
+            def _aggregate_by_pvc(sub_df):
+                groups = []
+                for pvc_val, grp in sub_df.groupby("PVC"):
+                    vol_star = grp.loc[grp["Source"] == "STAR", "Volume_col"].sum()
+                    vol_conc = grp.loc[grp["Source"] == "Concurrent", "Volume_col"].sum()
+                    sku_pairs = sorted(_join_skus_with_source(grp).keys())
+                    groups.append({
+                        "PVC": float(pvc_val),
+                        "Nb_SKU": grp["Article"].nunique(),
+                        "Volume_STAR": float(vol_star),
+                        "Volume_Conc": float(vol_conc),
+                        "Volume_col": float(grp["Volume_col"].sum()),
+                        "Valeur_CA": float(grp["Valeur_CA"].sum()),
+                        "YoY_moy_pct": grp["YoY_pct_file"].mean(),
+                        "SKU_Pairs": sku_pairs,
+                        "SKUs": " | ".join(
+                            f"{a} [CONC]" if s == "Concurrent" else a for a, s in sku_pairs
+                        ),
+                    })
+                agg_df = pd.DataFrame(groups).sort_values("PVC", ascending=True).reset_index(drop=True)
+                t_vol = agg_df["Volume_col"].sum()
+                t_val = agg_df["Valeur_CA"].sum()
+                agg_df["Vol_pct"] = agg_df["Volume_col"] / t_vol * 100.0 if t_vol > 0 else 0.0
+                agg_df["Cumul_Vol_pct"] = agg_df["Vol_pct"].cumsum()
+                c_ca = (
+                    agg_df["Valeur_CA"].cumsum()
+                    if ca_cumul_dir == "Gauche → Droite"
+                    else agg_df["Valeur_CA"].iloc[::-1].cumsum().iloc[::-1]
                 )
-
-            ax1.set_xlabel("PVC (Ar)", color="#E8F0ED")
-            ax1.set_ylabel("Cumul Volume (% col)", color="#5EEAD4")
-            ax1.tick_params(axis="y", colors="#5EEAD4")
-            ax1.tick_params(axis="x", colors="#E8F0ED")
-            ax1.grid(axis="y", linestyle="--", alpha=0.2, color="#9CB4AA")
-            ax1.xaxis.set_major_formatter(
-                mticker.FuncFormatter(lambda v, _: f"{int(v):,}".replace(",", " "))
-            )
-
-            ax2 = ax1.twinx()
-            ca_line = ax2.step(
-                x_vals, y_ca, where="post", color="#FBBF24", linewidth=2.2, linestyle="--",
-                label=f"{y2_label} ({ca_cumul_dir})",
-            )
-            ax2.set_ylabel(y2_label, color="#FBBF24")
-            ax2.tick_params(axis="y", colors="#FBBF24")
-
-            crossings = _find_intersections(x_vals, y_vol, y_ca) if ca_cumul_mode == "Pourcentage (%)" else []
+                agg_df["Cumul_CA"] = (
+                    c_ca / t_val * 100.0
+                    if (ca_cumul_mode == "Pourcentage (%)" and t_val > 0)
+                    else c_ca
+                )
+                return agg_df
 
             def _fmt_yoy_clean(v):
                 return "—" if pd.isna(v) else f"{v:+.1f}%"
 
-            step_stride = max(1, len(x_vals) // 10)
+            def _fmt_ca_short(v):
+                if ca_cumul_mode == "Pourcentage (%)":
+                    return f"{v:.1f}%"
+                if abs(v) >= 1e9:
+                    return f"{v/1e9:.2f} Md Ar"
+                if abs(v) >= 1e6:
+                    return f"{v/1e6:.1f} M Ar"
+                return f"{fmt(v)} Ar"
 
-            if show_vol_labels:
-                for i in range(len(x_vals)):
-                    if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
-                        continue
-                    xv, yv, yoy_v = x_vals[i], y_vol[i], agg_plot["YoY_moy_pct"].iloc[i]
-                    txt = f"{int(xv):,} Ar · {yv:.0f}%" + (f" · YoY {_fmt_yoy_clean(yoy_v)}" if show_yoy else "")
-                    dy = -18 if (i % 2 == 1 or yv > 90) else 14
-                    ax1.annotate(
-                        txt.replace(",", " "),
-                        xy=(xv, yv), xytext=(0, dy), textcoords="offset points",
-                        ha="center", fontsize=7.2, color="#5EEAD4",
-                        bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#5EEAD4", lw=0.5, alpha=0.92),
+            y2_label = "Cumul CA (%)" if ca_cumul_mode == "Pourcentage (%)" else "Cumul CA (Ar)"
+            agg_plot = _aggregate_by_pvc(df_plot)
+
+            df_plot_star = df_plot[df_plot["Source"] == "STAR"].copy()
+            df_plot_conc = df_plot[df_plot["Source"] == "Concurrent"].copy()
+
+            fig = go.Figure()
+            axis_bounds = {"y1_max": 110.0, "y2_max": 110.0 if ca_cumul_mode == "Pourcentage (%)" else 1.0}
+            crossings_star = []
+            crossings_conc = []
+
+            def _add_source_traces(agg_src, label_prefix, vol_color, fill_rgba, ca_color, ca_dash, cross_color, ann_ay):
+                x_vals = agg_src["PVC"].to_numpy(dtype=float)
+                y_vol = agg_src["Cumul_Vol_pct"].to_numpy(dtype=float)
+                y_ca = agg_src["Cumul_CA"].to_numpy(dtype=float)
+                cross_pts = _find_intersections(x_vals, y_vol, y_ca) if ca_cumul_mode == "Pourcentage (%)" else []
+
+                axis_bounds["y1_max"] = max(axis_bounds["y1_max"], float(np.max(y_vol)) * 1.10)
+                if ca_cumul_mode == "Pourcentage (%)":
+                    axis_bounds["y2_max"] = max(axis_bounds["y2_max"], float(np.max(y_ca)) * 1.10)
+                else:
+                    axis_bounds["y2_max"] = max(axis_bounds["y2_max"], float(np.max(y_ca)) * 1.12)
+
+                hover_vol_custom = np.column_stack([
+                    agg_src["Volume_col"].apply(fmt).to_numpy(),
+                    agg_src["Vol_pct"].apply(lambda v: f"{v:.1f}%").to_numpy(),
+                    agg_src["Nb_SKU"].astype(int).astype(str).to_numpy(),
+                    agg_src["YoY_moy_pct"].apply(_fmt_yoy_clean).to_numpy(),
+                ])
+                vol_text = None
+                vol_mode = "lines+markers"
+                if show_vol_labels:
+                    stride = max(1, len(x_vals) // 6)
+                    vol_text = [
+                        (f"{y_vol[i]:.0f}%" + (f" ({_fmt_yoy_clean(agg_src['YoY_moy_pct'].iloc[i])})" if show_yoy and pd.notna(agg_src['YoY_moy_pct'].iloc[i]) else ""))
+                        if (i in (0, len(x_vals) - 1) or i % stride == 0) else ""
+                        for i in range(len(x_vals))
+                    ]
+                    vol_mode = "lines+markers+text"
+
+                fig.add_trace(
+                    go.Scatter(
+                        x=x_vals,
+                        y=y_vol,
+                        name=f"Cumul Volume {label_prefix} (%)",
+                        mode=vol_mode,
+                        line=dict(color=vol_color, width=2.8, shape="hv"),
+                        fill="tozeroy" if fill_rgba else None,
+                        fillcolor=fill_rgba if fill_rgba else None,
+                        marker=dict(size=6, color=vol_color, line=dict(width=1, color="#0B1718")),
+                        text=vol_text,
+                        textposition="top center",
+                        textfont=dict(size=10, color=vol_color),
+                        customdata=hover_vol_custom,
+                        hovertemplate=(
+                            f"<b>{label_prefix} — Volume</b><br>"
+                            "Cumul : <b>%{y:.1f}%</b><br>"
+                            "Vol à ce prix : %{customdata[0]} col (%{customdata[1]})<br>"
+                            "Nb SKU : %{customdata[2]}"
+                            + ("<br>YoY moy. : %{customdata[3]}" if show_yoy else "")
+                            + "<extra></extra>"
+                        ),
+                        yaxis="y1",
                     )
+                )
 
-            if show_ca_labels:
-                ca_max = max(float(np.max(np.abs(y_ca))), 1.0)
-                for i in range(len(x_vals)):
-                    if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
-                        continue
-                    xv, yc = x_vals[i], y_ca[i]
-                    val_txt = f"{yc:.0f}%" if ca_cumul_mode == "Pourcentage (%)" else (f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k")
-                    txt = f"{int(xv):,} Ar · {val_txt}"
-                    dy = -26 if (i % 2 == 0 or yc / ca_max > 0.88) else 22
-                    ax2.annotate(
-                        txt.replace(",", " "),
-                        xy=(xv, yc), xytext=(0, dy), textcoords="offset points",
-                        ha="center", fontsize=7.2, color="#FBBF24",
-                        bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#FBBF24", lw=0.5, alpha=0.92),
+                ca_text = None
+                ca_mode = "lines+markers"
+                if show_ca_labels:
+                    stride = max(1, len(x_vals) // 6)
+                    ca_text = [
+                        _fmt_ca_short(y_ca[i])
+                        if (i in (0, len(x_vals) - 1) or i % stride == 0) else ""
+                        for i in range(len(x_vals))
+                    ]
+                    ca_mode = "lines+markers+text"
+
+                hover_ca_custom = np.column_stack([
+                    agg_src["Valeur_CA"].apply(fmt).to_numpy(),
+                    [_fmt_ca_short(v) for v in y_ca],
+                ])
+                fig.add_trace(
+                    go.Scatter(
+                        x=x_vals,
+                        y=y_ca,
+                        name=f"Cumul CA {label_prefix}",
+                        mode=ca_mode,
+                        line=dict(color=ca_color, width=2.3, dash=ca_dash, shape="hv"),
+                        marker=dict(size=5.5, color=ca_color, line=dict(width=1, color="#0B1718")),
+                        text=ca_text,
+                        textposition="bottom center",
+                        textfont=dict(size=10, color=ca_color),
+                        customdata=hover_ca_custom,
+                        hovertemplate=(
+                            f"<b>{label_prefix} — CA</b><br>"
+                            f"{y2_label} : <b>%{{customdata[1]}}</b><br>"
+                            "CA à ce prix : %{customdata[0]} Ar<extra></extra>"
+                        ),
+                        yaxis="y2",
                     )
+                )
 
-            if highlight_cross and crossings:
-                for idx_c, (xc, yc) in enumerate(crossings):
-                    ax1.axvline(xc, color="#FF4D4D", linestyle=":", linewidth=1.8, alpha=0.95, zorder=4)
-                    ax1.scatter([xc], [yc], s=260, facecolors="none", edgecolors="#FF4D4D", linewidths=2.5, zorder=8)
-                    ax1.scatter([xc], [yc], s=65, color="#FF4D4D", edgecolors="#FFFFFF", linewidths=1.0, zorder=9)
-                    ax1.annotate(
-                        f"Intersection · {int(round(xc)):,} Ar ({yc:.1f}%)".replace(",", " "),
-                        xy=(xc, yc), xytext=(18, 22 if idx_c % 2 == 0 else -26),
-                        textcoords="offset points", ha="left", va="center",
-                        fontsize=8.6, fontweight="bold", color="#FFFFFF",
-                        arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.6),
-                        bbox=dict(boxstyle="round,pad=0.35", fc="#3B0D14", ec="#FF4D4D", lw=1.4),
-                        zorder=10,
+                if highlight_cross and cross_pts:
+                    fig.add_trace(
+                        go.Scatter(
+                            x=[c[0] for c in cross_pts],
+                            y=[c[1] for c in cross_pts],
+                            name=f"Intersection {label_prefix}",
+                            mode="markers",
+                            marker=dict(
+                                size=13,
+                                color=cross_color,
+                                symbol="circle",
+                                line=dict(color="#FFFFFF", width=2),
+                            ),
+                            hovertemplate=(
+                                f"<b>Intersection {label_prefix}</b><br>"
+                                "PVC : <b>%{x:,.0f} Ar</b><br>"
+                                "Niveau : <b>%{y:.1f}%</b><extra></extra>"
+                            ),
+                            yaxis="y1",
+                        )
                     )
+                    for idx_c, (xc, yc) in enumerate(cross_pts):
+                        fig.add_vline(
+                            x=xc,
+                            line_width=1.4,
+                            line_dash="dot",
+                            line_color=cross_color,
+                            opacity=0.8,
+                        )
+                        fig.add_annotation(
+                            x=xc,
+                            y=yc,
+                            text=f"<b>{label_prefix} · {int(round(xc)):,} Ar ({yc:.1f}%)</b>".replace(",", " "),
+                            showarrow=True,
+                            arrowhead=2,
+                            arrowsize=1.0,
+                            arrowwidth=1.5,
+                            arrowcolor=cross_color,
+                            ax=48 if label_prefix == "STAR" else -52,
+                            ay=ann_ay if idx_c % 2 == 0 else -ann_ay,
+                            font=dict(color="#FFFFFF", size=11.5, family="Plus Jakarta Sans, sans-serif"),
+                            bgcolor="rgba(25, 16, 28, 0.92)" if label_prefix == "Concurrence" else "rgba(59, 13, 20, 0.92)",
+                            bordercolor=cross_color,
+                            borderwidth=1.3,
+                            borderpad=5,
+                        )
+                return cross_pts
 
-            ax1.set_ylim(0, max(118, float(np.max(y_vol)) * 1.18))
-            if ca_cumul_mode == "Pourcentage (%)":
-                ax2.set_ylim(0, max(118, float(np.max(y_ca)) * 1.18))
+            if not df_plot_star.empty:
+                agg_star = _aggregate_by_pvc(df_plot_star)
+                crossings_star = _add_source_traces(
+                    agg_star,
+                    label_prefix="STAR",
+                    vol_color="#5EEAD4",
+                    fill_rgba="rgba(94, 234, 212, 0.10)",
+                    ca_color="#FBBF24",
+                    ca_dash="dash",
+                    cross_color="#FF4D4D",
+                    ann_ay=-40,
+                )
 
-            lines = step_line + conc_line + ca_line
-            labels = [l.get_label() for l in lines]
-            if highlight_cross and crossings:
-                lines.append(Line2D([0], [0], marker="o", color="none", markerfacecolor="#FF4D4D", markeredgecolor="#FFFFFF", markersize=8))
-                labels.append("Intersection Volume / CA")
-            ax1.legend(
-                lines, labels, loc="lower center", bbox_to_anchor=(0.5, 1.02),
-                ncol=min(4, len(labels)), frameon=True, facecolor="#111F21", edgecolor="#2D4040",
+            if not df_plot_conc.empty:
+                agg_conc = _aggregate_by_pvc(df_plot_conc)
+                crossings_conc = _add_source_traces(
+                    agg_conc,
+                    label_prefix="Concurrence",
+                    vol_color="#C084FC",
+                    fill_rgba=None,
+                    ca_color="#FB7185",
+                    ca_dash="dot",
+                    cross_color="#E879F9",
+                    ann_ay=42,
+                )
+
+            fig.update_layout(
+                template="plotly_dark",
+                height=560,
+                paper_bgcolor="#0B1718",
+                plot_bgcolor="#0B1718",
+                font=dict(family="Plus Jakarta Sans, -apple-system, sans-serif", color="#E8F0ED", size=12),
+                hovermode="x unified",
+                hoverlabel=dict(bgcolor="#111F21", bordercolor="#2D4040", font=dict(color="#F3F7F5", size=12)),
+                separators=", ",
+                margin=dict(l=64, r=68, t=92, b=62),
+                legend=dict(
+                    orientation="h",
+                    yanchor="bottom",
+                    y=1.03,
+                    xanchor="center",
+                    x=0.5,
+                    bgcolor="rgba(17, 31, 33, 0.9)",
+                    bordercolor="rgba(142, 182, 155, 0.25)",
+                    borderwidth=1,
+                    font=dict(size=11.5, color="#E8F0ED"),
+                ),
+                xaxis=dict(
+                    title=dict(text="PVC (Ar)", font=dict(color="#E8F0ED", size=13)),
+                    tickformat=",.0f",
+                    gridcolor="rgba(156, 180, 170, 0.14)",
+                    linecolor="rgba(142, 182, 155, 0.30)",
+                    zeroline=False,
+                    tickfont=dict(color="#E8F0ED"),
+                ),
+                yaxis=dict(
+                    title=dict(text="Cumul Volume (% col)", font=dict(color="#5EEAD4", size=13)),
+                    tickfont=dict(color="#5EEAD4"),
+                    range=[0, axis_bounds["y1_max"]],
+                    ticksuffix="%",
+                    gridcolor="rgba(156, 180, 170, 0.14)",
+                    linecolor="rgba(94, 234, 212, 0.35)",
+                    zeroline=False,
+                ),
+                yaxis2=dict(
+                    title=dict(text=y2_label, font=dict(color="#FBBF24", size=13)),
+                    tickfont=dict(color="#FBBF24"),
+                    overlaying="y",
+                    side="right",
+                    range=[0, axis_bounds["y2_max"]],
+                    ticksuffix="%" if ca_cumul_mode == "Pourcentage (%)" else "",
+                    tickformat=",.0f" if ca_cumul_mode != "Pourcentage (%)" else "",
+                    showgrid=False,
+                    linecolor="rgba(251, 191, 36, 0.35)",
+                    zeroline=False,
+                ),
             )
-            fig.tight_layout()
-            st.pyplot(fig, width="stretch")
-            plt.close(fig)
 
-            if crossings:
-                resume = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings)
-                st.info(f"🎯 Intersection détectée : {resume}")
+            st.plotly_chart(
+                fig,
+                width="stretch",
+                config={
+                    "displaylogo": False,
+                    "scrollZoom": False,
+                    "modeBarButtonsToRemove": ["lasso2d", "select2d"],
+                    "toImageButtonOptions": {"format": "png", "filename": "graphe_obppc_star_vs_concurrence", "scale": 2},
+                },
+            )
+
+            inter_msgs = []
+            if crossings_star:
+                rs = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings_star)
+                inter_msgs.append(f"**STAR** : {rs}")
+            if crossings_conc:
+                rc = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings_conc)
+                inter_msgs.append(f"**Concurrence** : {rc}")
+            if inter_msgs:
+                st.info("🎯 Intersections détectées — " + "  ·  ".join(inter_msgs))
 
             st.markdown("##### 📦 SKU rattachés par prix (PVC)")
             sku_search = st.text_input(
