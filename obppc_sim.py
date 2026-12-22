@@ -838,7 +838,7 @@ def _parse_volume_sku_bytes(file_bytes: bytes, filename: str, sheet_name=None, s
         df_sku['Article'] = df_sku['Article'].astype(str).str.strip()
         df_sku['Volume_col'] = pd.to_numeric(df_sku['Volume_col'], errors='coerce')
         df_sku = df_sku.dropna(subset=['Volume_col'])
-        df_sku['YoY_pct_file'] = _parse_yoy_series(df_sku['YoY_raw']) if 'YoY_raw' in df_sku.columns else np.nan
+        df_sku['YoY_pct_file'] = _parse_yoy_series(df_sku['YoY_raw']) if (source_label == 'STAR' and 'YoY_raw' in df_sku.columns) else np.nan
 
         art_norm = df_sku['Article'].apply(_normalize)
         mask_noise = (
@@ -935,7 +935,7 @@ def _prepare_uploaded_volume_df(uploaded_file, source_label: str, key_prefix: st
         "Article": df_parsed[col_marque].astype(str).str.strip(),
         "PVC": pd.to_numeric(df_parsed[col_pvc], errors="coerce"),
         "Volume_col": pd.to_numeric(df_parsed[col_vol], errors="coerce"),
-        "YoY_pct_file": _parse_yoy_series(df_parsed[col_yoy]) if col_yoy != "(Aucune)" else np.nan,
+        "YoY_pct_file": _parse_yoy_series(df_parsed[col_yoy]) if (source_label == "STAR" and col_yoy != "(Aucune)") else np.nan,
         "Source": source_label,
     })
     df_matched = df_manual.dropna(subset=["PVC", "Volume_col"]).copy()
@@ -1406,7 +1406,7 @@ with tab5:
         c_opt1, c_opt2, c_opt3, c_opt4, c_opt5 = st.columns([1.2, 1.0, 1.0, 1.2, 1.5])
         show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
         show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
-        show_yoy = c_opt3.checkbox("YoY moy.", value=True, key="show_yoy_labels")
+        show_yoy = c_opt3.checkbox("YoY STAR", value=True, key="show_yoy_labels")
         highlight_cross = c_opt4.checkbox("Intersection", value=True, key="highlight_cross")
         graph_view_mode = c_opt5.selectbox(
             "Vue graphe",
@@ -1440,7 +1440,7 @@ with tab5:
                         "Volume_Conc": float(vol_conc),
                         "Volume_col": float(grp["Volume_col"].sum()),
                         "Valeur_CA": float(grp["Valeur_CA"].sum()),
-                        "YoY_moy_pct": grp["YoY_pct_file"].mean(),
+                        "YoY_moy_pct": grp.loc[grp["Source"] == "STAR", "YoY_pct_file"].mean(),
                         "SKU_Pairs": sku_pairs,
                         "SKUs": " | ".join(
                             f"{a} [CONC]" if s == "Concurrent" else a for a, s in sku_pairs
@@ -1510,8 +1510,8 @@ with tab5:
                     vol_text = [
                         f"{y_vol[i]:.1f}%"
                         + (
-                            f" ({_fmt_yoy_clean(agg_src['YoY_moy_pct'].iloc[i])})"
-                            if show_yoy and pd.notna(agg_src['YoY_moy_pct'].iloc[i])
+                            f" (YoY STAR {_fmt_yoy_clean(agg_src['YoY_moy_pct'].iloc[i])})"
+                            if (show_yoy and label_prefix != "Concurrence" and pd.notna(agg_src['YoY_moy_pct'].iloc[i]))
                             else ""
                         )
                         for i in range(len(x_vals))
@@ -1544,7 +1544,7 @@ with tab5:
                             "Vol à ce prix : %{customdata[0]} col (Part : %{customdata[3]})"
                             f"{split_line}<br>"
                             "Nb SKU : %{customdata[4]}"
-                            + ("<br>YoY moy. : %{customdata[5]}" if show_yoy else "")
+                            + ("<br>YoY moy. STAR : %{customdata[5]}" if (show_yoy and label_prefix != "Concurrence") else "")
                             + "<extra></extra>"
                         ),
                         yaxis="y1",
@@ -1791,7 +1791,7 @@ with tab5:
                     '<th class="right">Cumul Vol</th>',
                     '<th class="right">Valeur CA (Ar)</th>',
                     f'<th class="right">{html_escape(y2_label)}</th>',
-                    '<th class="right">YoY moy.</th>',
+                    '<th class="right">YoY moy. STAR</th>',
                     '<th class="left">SKU rattachés</th>',
                     '</tr></thead><tbody>',
                 ])
@@ -1874,7 +1874,7 @@ with tab5:
                         "Volume_Conc": "Volume Concurrents",
                         "Volume_col": "Volume Total (col)",
                         "Valeur_CA": "Valeur CA (Ar)",
-                        "YoY_moy_pct": "YoY moyen PVC (%)",
+                        "YoY_moy_pct": "YoY moy. STAR (%)",
                         "Vol_pct": "Part Vol (%)",
                         "Cumul_Vol_pct": "Cumul Vol (%)",
                         "Cumul_CA": y2_label,
