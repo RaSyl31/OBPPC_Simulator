@@ -610,7 +610,7 @@ def _parse_yoy_series(series):
 
 
 def _find_intersections(x_vals, y1, y2):
-    """Détecte les intersections entre deux courbes en escalier/linéaires par interpolation exacte."""
+    """Détecte les intersections entre deux courbes par interpolation linéaire exacte."""
     crossings = []
     if len(x_vals) < 2:
         return crossings
@@ -1148,7 +1148,7 @@ with tab4:
 
 with tab5:
     st.markdown("##### 📈 Cumul Star — Graphe en escalier Volume (col) & Valeur CA (Ar)")
-    st.caption("Moyenne par même prix (PVC) de **Evol vente cols direct vs A-1** · Croisement Volume / CA mis en évidence")
+    st.caption("Moyenne par même prix (PVC) de **Evol vente cols direct vs A-1** (affichée sur le Cumul Volume) · Intersection Volume / CA mise en évidence")
     vol_file = st.file_uploader("Charger le fichier Volume / SKU", type=["xlsx", "xls", "csv"], key="vol_sku_uploader")
     if vol_file is not None:
         sheet_choice = None
@@ -1189,22 +1189,41 @@ with tab5:
             c_opt1, c_opt2, c_opt3, c_opt4 = st.columns(4)
             show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
             show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
-            show_yoy = c_opt3.checkbox("Afficher YoY moyen (PVC)", value=True, key="show_yoy_labels")
+            show_yoy = c_opt3.checkbox("Afficher YoY moyen (Cumul Volume)", value=True, key="show_yoy_labels")
             highlight_cross = c_opt4.checkbox("Mettre en évidence l'intersection", value=True, key="highlight_cross")
 
             df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
             if not df_plot.empty:
+                def _join_skus(series):
+                    items = sorted({str(x).strip() for x in series.dropna() if str(x).strip()})
+                    return " | ".join(items)
+
                 agg_plot = (
                     df_plot.groupby("PVC", as_index=False)
-                    .agg(Volume_col=("Volume_col", "sum"), Valeur_CA=("Valeur_CA", "sum"), YoY_moy_pct=("YoY_pct_file", "mean"))
-                    .sort_values("PVC", ascending=True).reset_index(drop=True)
+                    .agg(
+                        Nb_SKU=("Article", "nunique"),
+                        Volume_col=("Volume_col", "sum"),
+                        Valeur_CA=("Valeur_CA", "sum"),
+                        YoY_moy_pct=("YoY_pct_file", "mean"),
+                        SKUs=("Article", _join_skus),
+                    )
+                    .sort_values("PVC", ascending=True)
+                    .reset_index(drop=True)
                 )
                 total_vol = agg_plot["Volume_col"].sum()
                 total_val = agg_plot["Valeur_CA"].sum()
                 agg_plot["Vol_pct"] = agg_plot["Volume_col"] / total_vol * 100.0
                 agg_plot["Cumul_Vol_pct"] = agg_plot["Vol_pct"].cumsum()
-                cumul_ca_val = agg_plot["Valeur_CA"].cumsum() if ca_cumul_dir == "Gauche → Droite" else agg_plot["Valeur_CA"].iloc[::-1].cumsum().iloc[::-1]
-                agg_plot["Cumul_CA"] = cumul_ca_val / total_val * 100.0 if (ca_cumul_mode == "Pourcentage (%)" and total_val > 0) else cumul_ca_val
+                cumul_ca_val = (
+                    agg_plot["Valeur_CA"].cumsum()
+                    if ca_cumul_dir == "Gauche → Droite"
+                    else agg_plot["Valeur_CA"].iloc[::-1].cumsum().iloc[::-1]
+                )
+                agg_plot["Cumul_CA"] = (
+                    cumul_ca_val / total_val * 100.0
+                    if (ca_cumul_mode == "Pourcentage (%)" and total_val > 0)
+                    else cumul_ca_val
+                )
                 y2_label = "Cumul CA (%)" if ca_cumul_mode == "Pourcentage (%)" else "Cumul CA (Ar)"
 
                 plt.style.use("dark_background")
@@ -1236,6 +1255,8 @@ with tab5:
                     return "—" if pd.isna(v) else f"{v:+.1f}%"
 
                 step_stride = max(1, len(x_vals) // 10)
+
+                # YoY UNIQUEMENT sur le Cumul Volume
                 if show_vol_labels:
                     for i in range(len(x_vals)):
                         if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
@@ -1243,18 +1264,29 @@ with tab5:
                         xv, yv, yoy_v = x_vals[i], y_vol[i], agg_plot["YoY_moy_pct"].iloc[i]
                         txt = f"{int(xv):,} Ar · {yv:.0f}%" + (f" · YoY {_fmt_yoy_clean(yoy_v)}" if show_yoy else "")
                         dy = -18 if (i % 2 == 1 or yv > 90) else 14
-                        ax1.annotate(txt.replace(",", " "), xy=(xv, yv), xytext=(0, dy), textcoords="offset points", ha="center", fontsize=7.2, color="#5EEAD4", bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#5EEAD4", lw=0.5, alpha=0.92))
+                        ax1.annotate(
+                            txt.replace(",", " "),
+                            xy=(xv, yv), xytext=(0, dy), textcoords="offset points",
+                            ha="center", fontsize=7.2, color="#5EEAD4",
+                            bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#5EEAD4", lw=0.5, alpha=0.92),
+                        )
 
+                # Étiquettes CA SANS YoY
                 if show_ca_labels:
                     ca_max = max(float(np.max(np.abs(y_ca))), 1.0)
                     for i in range(len(x_vals)):
                         if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
                             continue
-                        xv, yc, yoy_v = x_vals[i], y_ca[i], agg_plot["YoY_moy_pct"].iloc[i]
+                        xv, yc = x_vals[i], y_ca[i]
                         val_txt = f"{yc:.0f}%" if ca_cumul_mode == "Pourcentage (%)" else (f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k")
-                        txt = f"{int(xv):,} Ar · {val_txt}" + (f" · YoY {_fmt_yoy_clean(yoy_v)}" if show_yoy else "")
+                        txt = f"{int(xv):,} Ar · {val_txt}"
                         dy = -26 if (i % 2 == 0 or yc / ca_max > 0.88) else 22
-                        ax2.annotate(txt.replace(",", " "), xy=(xv, yc), xytext=(0, dy), textcoords="offset points", ha="center", fontsize=7.2, color="#FBBF24", bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#FBBF24", lw=0.5, alpha=0.92))
+                        ax2.annotate(
+                            txt.replace(",", " "),
+                            xy=(xv, yc), xytext=(0, dy), textcoords="offset points",
+                            ha="center", fontsize=7.2, color="#FBBF24",
+                            bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#FBBF24", lw=0.5, alpha=0.92),
+                        )
 
                 if highlight_cross and crossings:
                     for idx_c, (xc, yc) in enumerate(crossings):
@@ -1263,10 +1295,8 @@ with tab5:
                         ax1.scatter([xc], [yc], s=65, color="#FF4D4D", edgecolors="#FFFFFF", linewidths=1.0, zorder=9)
                         ax1.annotate(
                             f"Intersection · {int(round(xc)):,} Ar ({yc:.1f}%)".replace(",", " "),
-                            xy=(xc, yc),
-                            xytext=(18, 22 if idx_c % 2 == 0 else -26),
-                            textcoords="offset points",
-                            ha="left", va="center",
+                            xy=(xc, yc), xytext=(18, 22 if idx_c % 2 == 0 else -26),
+                            textcoords="offset points", ha="left", va="center",
                             fontsize=8.6, fontweight="bold", color="#FFFFFF",
                             arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.6),
                             bbox=dict(boxstyle="round,pad=0.35", fc="#3B0D14", ec="#FF4D4D", lw=1.4),
@@ -1291,7 +1321,36 @@ with tab5:
                     resume = " | ".join(f"**{int(round(xc)):,} Ar** (~{yc:.1f}%)".replace(",", " ") for xc, yc in crossings)
                     st.info(f"🎯 Intersection détectée : {resume}")
 
-                st.dataframe(agg_plot.rename(columns={"PVC": "PVC (Ar)", "Volume_col": "Volume (col)", "Valeur_CA": "Valeur CA (Ar)", "YoY_moy_pct": "YoY moyen PVC (%)", "Vol_pct": "Part Vol (%)", "Cumul_Vol_pct": "Cumul Vol (%)", "Cumul_CA": y2_label}), width="stretch", hide_index=True)
+                st.dataframe(
+                    agg_plot.rename(columns={
+                        "PVC": "PVC (Ar)",
+                        "Nb_SKU": "Nb SKU",
+                        "Volume_col": "Volume (col)",
+                        "Valeur_CA": "Valeur CA (Ar)",
+                        "YoY_moy_pct": "YoY moyen PVC (%)",
+                        "Vol_pct": "Part Vol (%)",
+                        "Cumul_Vol_pct": "Cumul Vol (%)",
+                        "Cumul_CA": y2_label,
+                        "SKUs": "SKU rattachés",
+                    }),
+                    width="stretch",
+                    hide_index=True,
+                )
+
+                # =====================================================================
+                # LISTE DES SKU RATTACHÉS À CHAQUE PRIX (EN BAS)
+                # =====================================================================
+                st.markdown("##### 📦 SKU rattachés par prix (PVC)")
+                sku_search = st.text_input("Filtrer les SKU / prix", placeholder="Ex. 4500, Beaufort, CAN...", key="sku_price_search").strip().lower()
+                for _, r_sku in agg_plot.iterrows():
+                    pvc_lbl = f"{int(r_sku['PVC']):,} Ar".replace(",", " ")
+                    sku_list = [s.strip() for s in str(r_sku["SKUs"]).split(" | ") if s.strip()]
+                    if sku_search:
+                        if sku_search not in pvc_lbl.lower() and not any(sku_search in s.lower() for s in sku_list):
+                            continue
+                    yoy_lbl = "—" if pd.isna(r_sku["YoY_moy_pct"]) else f"{r_sku['YoY_moy_pct']:+.1f}%"
+                    with st.expander(f"{pvc_lbl} — {int(r_sku['Nb_SKU'])} SKU · Vol : {fmt(r_sku['Volume_col'])} col · YoY moy. : {yoy_lbl}", expanded=False):
+                        st.markdown(", ".join(f"`{s}`" for s in sku_list) if sku_list else "—")
 
 # =============================================================================
 # EXPORT
