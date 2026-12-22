@@ -343,29 +343,57 @@ st.markdown(
 # MAPPING MARQUE → FICHIER LOGO
 # =============================================================================
 LOGO_FILES = {
-    'Beaufort': 'beaufort.png', 'Gold': 'gold.png', 'THB': 'thb.png', 'Queen': 'queen.png',
-    'Fresh': 'fresh.png', 'COCA': 'coca.png', 'WOCO': 'woco.png', 'FANTA': 'fanta.png',
-    'CAPRICE': 'caprice.png', 'TONIC': 'tonic.png', 'Cristal': 'cristal.png', 'RANOVISY': 'ranovisy.png',
-    'VISY GASY': 'visy_gasy.png', 'Eau vive': 'eau_vive.png', 'Cristalline': 'cristalline.png',
-    'OLYMPIKO': 'olympiko.png', 'NATUR EAU': 'natur_eau.png', 'Red Bull': 'red_bull.png',
-    'Monster': 'monster.png', 'FOSA': 'fosa.png', 'XXL': 'xxl.png', 'DYNAMIC': 'dynamic.png',
+    'Beaufort': 'beaufort.png',
+    'Gold': 'gold.png',
+    'THB': 'thb.png',
+    'Queen': 'queen.png',
+    'Fresh': 'fresh.png',
+    'COCA': 'coca.png',
+    'WOCO': 'woco.png',
+    'FANTA': 'fanta.png',
+    'CAPRICE': 'caprice.png',
+    'TONIC': 'tonic.png',
+    'Cristal': 'cristal.png',
+    'RANOVISY': 'ranovisy.png',
+    'VISY GASY': 'visy_gasy.png',
+    'Eau vive': 'eau_vive.png',
+    'Cristalline': 'cristalline.png',
+    'OLYMPIKO': 'olympiko.png',
+    'NATUR EAU': 'natur_eau.png',
+    'Red Bull': 'red_bull.png',
+    'Monster': 'monster.png',
+    'FOSA': 'fosa.png',
+    'XXL': 'xxl.png',
+    'DYNAMIC': 'dynamic.png',
     'BOOST VITALITY': 'boost_vitality.png',
 }
 
 BRAND_LOGOS = {
-    'Beaufort': {'color': '#c9a227', 'init': 'B'}, 'Gold': {'color': '#d4a017', 'init': 'G'},
-    'THB': {'color': '#0e7490', 'init': 'T'}, 'Queen': {'color': '#9d174d', 'init': 'Q'},
-    'Fresh': {'color': '#16a34a', 'init': 'F'}, 'COCA': {'color': '#dc2626', 'init': 'C'},
-    'WOCO': {'color': '#7c3aed', 'init': 'W'}, 'FANTA': {'color': '#ea580c', 'init': 'F'},
-    'CAPRICE': {'color': '#db2777', 'init': 'C'}, 'TONIC': {'color': '#0891b2', 'init': 'T'},
-    'Cristal': {'color': '#0284c7', 'init': 'C'}, 'RANOVISY': {'color': '#2563eb', 'init': 'R'},
-    'VISY GASY': {'color': '#059669', 'init': 'V'}, 'Eau vive': {'color': '#0ea5e9', 'init': 'E'},
-    'Cristalline': {'color': '#38bdf8', 'init': 'C'}, 'OLYMPIKO': {'color': '#1d4ed8', 'init': 'O'},
-    'NATUR EAU': {'color': '#65a30d', 'init': 'N'}, 'Red Bull': {'color': '#1e3a8a', 'init': 'RB'},
-    'Monster': {'color': '#166534', 'init': 'M'}, 'FOSA': {'color': '#b91c1c', 'init': 'F'},
-    'XXL': {'color': '#7c2d12', 'init': 'X'}, 'DYNAMIC': {'color': '#a21caf', 'init': 'D'},
+    'Beaufort': {'color': '#c9a227', 'init': 'B'},
+    'Gold': {'color': '#d4a017', 'init': 'G'},
+    'THB': {'color': '#0e7490', 'init': 'T'},
+    'Queen': {'color': '#9d174d', 'init': 'Q'},
+    'Fresh': {'color': '#16a34a', 'init': 'F'},
+    'COCA': {'color': '#dc2626', 'init': 'C'},
+    'WOCO': {'color': '#7c3aed', 'init': 'W'},
+    'FANTA': {'color': '#ea580c', 'init': 'F'},
+    'CAPRICE': {'color': '#db2777', 'init': 'C'},
+    'TONIC': {'color': '#0891b2', 'init': 'T'},
+    'Cristal': {'color': '#0284c7', 'init': 'C'},
+    'RANOVISY': {'color': '#2563eb', 'init': 'R'},
+    'VISY GASY': {'color': '#059669', 'init': 'V'},
+    'Eau vive': {'color': '#0ea5e9', 'init': 'E'},
+    'Cristalline': {'color': '#38bdf8', 'init': 'C'},
+    'OLYMPIKO': {'color': '#1d4ed8', 'init': 'O'},
+    'NATUR EAU': {'color': '#65a30d', 'init': 'N'},
+    'Red Bull': {'color': '#1e3a8a', 'init': 'RB'},
+    'Monster': {'color': '#166534', 'init': 'M'},
+    'FOSA': {'color': '#b91c1c', 'init': 'F'},
+    'XXL': {'color': '#7c2d12', 'init': 'X'},
+    'DYNAMIC': {'color': '#a21caf', 'init': 'D'},
     'BOOST VITALITY': {'color': '#ca8a04', 'init': 'B'},
 }
+
 DEFAULT_LOGO = {'color': '#64748b', 'init': '?'}
 LOGOS_DIR = Path(__file__).resolve().parent / "logos"
 
@@ -399,7 +427,10 @@ def star_logo_img_html(css_class="star-hero-logo"):
     b64 = _load_star_logo_b64()
     if b64:
         return f'<img class="{css_class}" src="data:image/png;base64,{b64}" alt="Logo STAR" />'
-    return f'<div class="{css_class}" style="display:flex;align-items:center;justify-content:center;color:#CE2424;font-weight:800;font-size:1.35rem;letter-spacing:0.08em;">STAR</div>'
+    return (
+        f'<div class="{css_class}" style="display:flex;align-items:center;justify-content:center;'
+        f'color:#CE2424;font-weight:800;font-size:1.35rem;letter-spacing:0.08em;">STAR</div>'
+    )
 
 
 def brand_logo_html(marque):
@@ -433,6 +464,7 @@ DATA_BI = [
     {'marque': 'Fresh', 'role': 'Frequency (Cœur de gamme)', 'format': 'THB Fresh 65 cl VER', 'vol': 0.65, 'pvf': 4000, 'prop_pvf': 4300, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4300, 'commentaire': 'OLD 4000 → NEW 4300 (01/12/2026)'},
     {'marque': 'Fresh', 'role': 'Upscale (Premium)', 'format': 'FRESH 33 cl CAN', 'vol': 0.33, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 2650, 'pv_ds': 3200, 'pvc': 3500, 'commentaire': 'OLD 3500 → NEW 3500'},
 ]
+
 DATA_BG = [
     {'marque': 'COCA', 'role': 'Entry (Entrée de gamme)', 'format': 'PET 35 (N°1 vente en col)', 'vol': 0.35, 'pvf': 1500, 'prop_pvf': 1500, 'pva': 1380, 'pv_ds': 1380, 'pvc': 1500, 'commentaire': ''},
     {'marque': 'COCA', 'role': 'Frequency (Cœur de gamme)', 'format': 'PET 50', 'vol': 0.50, 'pvf': 2000, 'prop_pvf': 2000, 'pva': 0, 'pv_ds': 0, 'pvc': 2000, 'commentaire': ''},
@@ -456,6 +488,7 @@ DATA_BG = [
     {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 30', 'vol': 0.30, 'pvf': 1200, 'prop_pvf': 2000, 'pva': 875, 'pv_ds': 1050, 'pvc': 2000, 'commentaire': 'OLD 1200 → NEW 2000 (01/12/2026)'},
     {'marque': 'TONIC', 'role': 'Entry (Entrée de gamme)', 'format': 'VC 100', 'vol': 1.00, 'pvf': 3000, 'prop_pvf': 3600, 'pva': 2180, 'pv_ds': 2616, 'pvc': 3600, 'commentaire': 'OLD 3000 → NEW 3600 (01/12/2026)'},
 ]
+
 DATA_EAUX = [
     {'marque': 'Cristal', 'role': 'Entry (Entrée de gamme)', 'format': 'Cristal 30 cl VER', 'vol': 0.30, 'pvf': 1500, 'prop_pvf': 2100, 'pva': 1130, 'pv_ds': 1350, 'pvc': 2100, 'commentaire': 'OLD 1500 → NEW 2100 (01/12/2026)'},
     {'marque': 'Cristal', 'role': 'Frequency (Cœur de gamme)', 'format': 'Cristal 50 cl VER', 'vol': 0.50, 'pvf': 2200, 'prop_pvf': 3200, 'pva': 1600, 'pv_ds': 1752, 'pvc': 3200, 'commentaire': 'OLD 2200 → NEW 3200 (01/12/2026)'},
@@ -478,6 +511,7 @@ DATA_EAUX = [
     {'marque': 'NATUR EAU', 'role': 'Frequency (Cœur de gamme)', 'format': 'NATUR EAU 100', 'vol': 1.00, 'pvf': 1800, 'prop_pvf': 1800, 'pva': 1380, 'pv_ds': 1625, 'pvc': 1800, 'commentaire': ''},
     {'marque': 'NATUR EAU', 'role': 'Upsize (Grand format)', 'format': 'NATUR EAU 150', 'vol': 1.50, 'pvf': 2500, 'prop_pvf': 2500, 'pva': 1850, 'pv_ds': 2250, 'pvc': 2500, 'commentaire': ''},
 ]
+
 DATA_ENERGY = [
     {'marque': 'Red Bull', 'role': 'Upscale (Premium)', 'format': 'CAN 25', 'vol': 0.25, 'pvf': 9900, 'prop_pvf': 9900, 'pva': 0, 'pv_ds': 0, 'pvc': 9900, 'commentaire': 'Exclusivement moderne trade'},
     {'marque': 'Monster', 'role': 'Upscale (Premium)', 'format': 'CAN 50', 'vol': 0.50, 'pvf': 9900, 'prop_pvf': 9900, 'pva': 0, 'pv_ds': 0, 'pvc': 9900, 'commentaire': 'Exclusivement moderne trade'},
@@ -497,11 +531,19 @@ CATEGORIES = {
 }
 
 ROLE_COLORS = {
-    'Entry (Entrée de gamme)': '#58a6ff', 'Frequency (Cœur de gamme)': '#34D399',
-    'Upsize (Grand format)': '#d29922', 'Upscale (Premium)': '#bc8cff',
+    'Entry (Entrée de gamme)': '#58a6ff',
+    'Frequency (Cœur de gamme)': '#34D399',
+    'Upsize (Grand format)': '#d29922',
+    'Upscale (Premium)': '#bc8cff',
     'Upscale (Super-Premium Niche)': '#a855f7',
 }
-ROLE_TARGET = {'Entry': '101–110', 'Frequency': '100', 'Upsize': '90–99', 'Upscale': '≥ 111'}
+
+ROLE_TARGET = {
+    'Entry': '101–110',
+    'Frequency': '100',
+    'Upsize': '90–99',
+    'Upscale': '≥ 111',
+}
 
 
 def role_simple(r):
@@ -532,6 +574,42 @@ def fmt(v):
     return f"{v:,.0f}".replace(',', ' ')
 
 
+def safe_pct(v, d=0):
+    try:
+        f = float(v)
+        if pd.isna(f):
+            return '—'
+        return f"{f*100:.{d}f}%"
+    except (TypeError, ValueError):
+        return '—'
+
+
+def safe_signed_pct(series, d=1):
+    s = pd.to_numeric(series, errors='coerce').dropna()
+    if s.empty:
+        return '—'
+    return f"{s.mean()*100:+.{d}f}%"
+
+
+def safe_mean_pct(series, d=1):
+    s = pd.to_numeric(series, errors='coerce').dropna()
+    if s.empty:
+        return '—'
+    return f"{s.mean()*100:.{d}f}%"
+
+
+def brand_name_html(marque, star_brands):
+    logo = brand_logo_html(marque)
+    name = f'<span class="brand-star">{marque}</span>' if (star_brands is None or marque in star_brands) else f'<span class="brand-comp">{marque}</span>'
+    return f'{logo}{name}'
+
+
+def brand_tag(marque, star_brands):
+    if star_brands is None or marque in star_brands:
+        return '<span class="tag tag-star">STAR</span>'
+    return '<span class="tag tag-comp">CONCUR</span>'
+
+
 def _detect_emballage(format_str):
     f = str(format_str).upper()
     if 'FUT' in f: return 'FUT'
@@ -545,14 +623,21 @@ def _detect_emballage(format_str):
 def _normalize(s):
     s = str(s).upper().strip()
     s = s.replace(' ', '').replace("'", '').replace('’', '').replace('-', '').replace('_', '')
-    accents = {'É': 'E', 'È': 'E', 'Ê': 'E', 'Ë': 'E', 'À': 'A', 'Â': 'A', 'Ä': 'A', 'Î': 'I', 'Ï': 'I', 'Ô': 'O', 'Ö': 'O', 'Ù': 'U', 'Û': 'U', 'Ü': 'U', 'Ç': 'C'}
+    accents = {
+        'É': 'E', 'È': 'E', 'Ê': 'E', 'Ë': 'E',
+        'À': 'A', 'Â': 'A', 'Ä': 'A',
+        'Î': 'I', 'Ï': 'I',
+        'Ô': 'O', 'Ö': 'O',
+        'Ù': 'U', 'Û': 'U', 'Ü': 'U',
+        'Ç': 'C',
+    }
     for k, v in accents.items():
         s = s.replace(k, v)
     return s
 
 
 def _parse_yoy_series(series):
-    """Reprend exactement la colonne 'Evol vente cols direct vs A-1' (décimal 0.223 -> 22.3% ou %)."""
+    """Reprend 'Evol vente cols direct vs A-1' (décimal 0.223 -> 22.3% ou %) et neutralise les outliers aberrants."""
     s = (
         series.astype(str)
         .str.replace('%', '', regex=False)
@@ -561,12 +646,11 @@ def _parse_yoy_series(series):
         .str.replace(',', '.', regex=False)
         .str.strip()
     )
-    yoy_num = pd.to_numeric(s, errors='coerce')
+    yoy_num = pd.to_numeric(s, errors='coerce').replace([np.inf, -np.inf], np.nan)
     non_null = yoy_num.dropna()
-    if not non_null.empty and non_null.abs().max() <= 1.5:
+    if not non_null.empty and non_null.abs().quantile(0.9) <= 1.5:
         yoy_num = yoy_num * 100.0
-    # Garde-fou contre d'éventuelles valeurs aberrantes hors [-500%, +5000%]
-    yoy_num = yoy_num.where((yoy_num >= -500.0) & (yoy_num <= 5000.0))
+    yoy_num = yoy_num.where((yoy_num >= -100.0) & (yoy_num <= 1000.0), np.nan)
     return yoy_num
 
 
@@ -577,13 +661,27 @@ def compute(df, cfg):
     pvf_safe = d['pvf'].replace(0, pd.NA)
     d['p_litre'] = d['pvf'] / vol_safe
     d['prop_p_litre'] = d['prop_pvf'] / vol_safe
-    d['idx_pvf'] = (d['pvf'] / cfg['ref_pvf'] * 100).round(0).astype('Int64')
-    d['idx_pl'] = (d['p_litre'] / cfg['ref_pl'] * 100).round(0).astype('Int64')
-    d['idx_pl_prop'] = (d['prop_p_litre'] / cfg['ref_pl'] * 100).round(0).astype('Int64')
+    ref_pvf = cfg['ref_pvf']
+    ref_pl = cfg['ref_pl']
+    d['idx_pvf'] = (d['pvf'] / ref_pvf * 100).round(0).astype('Int64')
+    d['idx_pl'] = (d['p_litre'] / ref_pl * 100).round(0).astype('Int64')
+    d['idx_pl_prop'] = (d['prop_p_litre'] / ref_pl * 100).round(0).astype('Int64')
+    d['marge_ds'] = d['pv_ds'] - d['pva']
+    d['marge_ds_pct'] = d['marge_ds'] / d['pva'].replace(0, pd.NA)
+    d['marge_pdv'] = d['pvc'] - d['pv_ds']
+    d['marge_pdv_pct'] = d['marge_pdv'] / d['pv_ds'].replace(0, pd.NA)
     d['hausse'] = d['prop_pvf'] - d['pvf']
     d['hausse_pct'] = d['hausse'] / pvf_safe
+    d['pva_2027'] = d['pva'] + d['hausse']
+    d['pv_ds_2027'] = d['pv_ds'] + d['hausse']
+    d['marge_ds_2027'] = d['pv_ds_2027'] - d['pva_2027']
+    d['marge_ds_2027_pct'] = d['marge_ds_2027'] / d['pva_2027'].replace(0, pd.NA)
+    d['pvc_2027'] = d['prop_pvf']
+    d['marge_pdv_2027'] = d['pvc_2027'] - d['pv_ds_2027']
+    d['marge_pdv_2027_pct'] = d['marge_pdv_2027'] / d['pv_ds_2027'].replace(0, pd.NA)
     d['role_simple'] = d['role'].apply(role_simple)
     d['statut'] = d.apply(lambda r: status_from_idx(r['idx_pl'], r['role_simple']), axis=1)
+    d['type'] = 'STAR' if cfg['star_brands'] is None else d['marque'].apply(lambda m: 'STAR' if m in cfg['star_brands'] else 'Concurrent')
     return d
 
 
@@ -593,8 +691,11 @@ def _build_catalog_lookup():
     for seg_key, seg_cfg in CATEGORIES.items():
         for item in seg_cfg['data']:
             rows.append({
-                'Segment': seg_key, 'Marque': item['marque'], 'Format': item['format'],
-                'Vol': float(item['vol']), 'Emb': _detect_emballage(item['format']),
+                'Segment': seg_key,
+                'Marque': item['marque'],
+                'Format': item['format'],
+                'Vol': float(item['vol']),
+                'Emb': _detect_emballage(item['format']),
                 'PVC': float(item['prop_pvf']),
             })
     return pd.DataFrame(rows)
@@ -656,7 +757,7 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
         vol_idx = _find_col_index(headers_l, ['vente', 'col', 'hl', 'volume', 'vol', 'total'], exclude={art_idx})
         vol_idx = (1 if len(headers) > 1 else 0) if vol_idx is None else vol_idx
 
-        yoy_idx = _find_col_index(headers_l, ['evol vente cols direct vs a-1', 'vs a-1', 'evol'], exclude={art_idx, vol_idx})
+        yoy_idx = _find_col_index(headers_l, ['evol vente cols direct vs a-1', 'vs a-1', 'evol', 'yoy'], exclude={art_idx, vol_idx})
         pvc_col_idx = _find_col_index(headers_l, ['pvc', 'prix', 'price', 'tarif'], exclude={art_idx, vol_idx, yoy_idx})
 
         selected_cols = [art_idx, vol_idx]
@@ -676,7 +777,11 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
         df_sku['YoY_pct_file'] = _parse_yoy_series(df_sku['YoY_raw']) if 'YoY_raw' in df_sku.columns else np.nan
 
         art_norm = df_sku['Article'].apply(_normalize)
-        mask_noise = (df_sku['Article'] == '') | art_norm.isin({'NAN', 'TOTAL', 'TOTALGENERAL'}) | art_norm.str.startswith('FILTRESAPPLIQUES')
+        mask_noise = (
+            (df_sku['Article'] == '')
+            | art_norm.isin({'NAN', 'TOTAL', 'TOTALGENERAL'})
+            | art_norm.str.startswith('FILTRESAPPLIQUES')
+        )
         df_sku = df_sku[~mask_noise].reset_index(drop=True)
 
         catalog = _build_catalog_lookup()
@@ -721,17 +826,48 @@ def _parse_volume_sku_file(uploaded_file, sheet_name=None):
     return (pd.read_csv(uploaded_file) if is_csv else pd.read_excel(uploaded_file, sheet_name=sheet_name)), False
 
 
+if 'pap_max_data' not in st.session_state:
+    st.session_state.pap_max_data = {}
+if 'commentaires' not in st.session_state:
+    st.session_state.commentaires = {}
+
 # =============================================================================
-# SIDEBAR & HEADER
+# SIDEBAR
 # =============================================================================
 with st.sidebar:
     st.markdown("### Simulateur OBPPC")
+    st.caption("Occasion · Brand · Package · Price · Channel")
+    st.markdown("---")
     cat_key = st.selectbox("Catégorie", options=list(CATEGORIES.keys()), format_func=lambda k: CATEGORIES[k]['label'])
     cfg = CATEGORIES[cat_key]
     df_raw = pd.DataFrame(cfg['data'])
     marques = st.multiselect("Marques", options=sorted(df_raw['marque'].unique()), default=sorted(df_raw['marque'].unique()))
     roles = st.multiselect("Rôles OBPPC", options=list(df_raw['role'].unique()), default=list(df_raw['role'].unique()))
+    st.markdown("---")
+    if st.button("Réinitialiser", width="stretch"):
+        for k in list(st.session_state.keys()):
+            if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor')) or k in ('commentaires', 'pap_max_data'):
+                del st.session_state[k]
+        st.rerun()
+    st.markdown("---")
+    st.markdown("##### Cibles index P/L")
+    for r, target in ROLE_TARGET.items():
+        ck = [k for k in ROLE_COLORS if k.startswith(r)]
+        color = ROLE_COLORS[ck[0]] if ck else '#64748b'
+        st.markdown(f"<div style='font-size:0.72rem; color:#E6F2EC; margin-bottom:3px;'><span class='role-dot' style='background:{color};'></span><b>{r}</b> — {target}</div>", unsafe_allow_html=True)
+    st.markdown("---")
+    st.markdown(
+        f"<div style='font-size:0.68rem; color:#9CB4AA; line-height:1.6;'>"
+        f"<b style='color:#5EEAD4;'>Références d'index</b><br>"
+        f"• Index <b>OLD PVC</b> : {cfg['ref_label_pvf']}<br>"
+        f"• Index <b>P/L</b> : {cfg['ref_label_pl']}"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
 
+# =============================================================================
+# HEADER & FILTRAGE
+# =============================================================================
 st.markdown(
     f"""
     <div class="sop-hero">
@@ -745,29 +881,305 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+st.caption(f"Catégorie active : **{cfg['label']}** · Index OLD PVC → {cfg['ref_label_pvf']} · Index P/L → {cfg['ref_label_pl']}")
 
 df = df_raw[df_raw['marque'].isin(marques) & df_raw['role'].isin(roles)].reset_index(drop=True)
 if df.empty:
     st.warning("Aucune référence à afficher avec ces filtres.")
     st.stop()
 
-_, _, _, _, tab5 = st.tabs(["Prix & Index", "Marges OLD PVC", "Marges NEW PVC", "Tarifs", "📈 Graphe Volume / Prix"])
+# =============================================================================
+# SECTION PAP
+# =============================================================================
+st.markdown("### PAP — Prix d'Achat Produit")
+st.markdown(
+    '<div class="pap-info">'
+    '<b style="color:#5EEAD4;">💡 Logique PAP</b><br>'
+    '• <b>PAP min</b> = <b>NEW PVC</b> (01/12/2026)<br>'
+    '• <b>PAP max</b> = colonne <code>Prix de vente</code> du fichier <b>CR PANEL</b> (feuille <code>Saisie</code>), agrégée par SKU.'
+    '</div>',
+    unsafe_allow_html=True,
+)
+
+MAPPING_MARQUE = {
+    'WOCO': 'WORLD COLA', 'COCA': 'COCA COLA', 'FANTA': 'FANTA', 'CAPRICE': 'CAPRICE',
+    'TONIC': 'TONIC', 'CRISTAL': 'CRISTAL', 'CRISTALLINE': 'CRISTALLINE', 'EAU VIVE': 'EAU VIVE',
+    'RANOVISY': 'RANO VISY', 'VISY GASY': 'VISY GASY', 'OLYMPIKO': 'OLYMPIKO', 'NATUR EAU': "NATUR'EAU",
+    'BEAUFORT': 'BEAUFORT', 'GOLD': 'GOLD', 'THB': 'THB', 'QUEEN': 'QUEENS', 'FRESH': 'FRESH',
+    'XXL': 'XXL', 'FOSA': 'FOSA', 'BOOST VITALITY': 'BOOST', 'DYNAMIC': 'DYNAMIC',
+    'RED BULL': 'RED BULL', 'MONSTER': 'MONSTER',
+}
+
+pap_tab1, pap_tab2 = st.tabs(["📥 Importer CR PANEL (Excel)", "✏️ Saisie manuelle"])
+with pap_tab1:
+    uploaded = st.file_uploader("Charger le fichier CR PANEL (Excel)", type=['xlsx', 'xls'])
+    if uploaded is not None:
+        try:
+            df_cr = pd.read_excel(uploaded, sheet_name='Saisie')
+            required_cols = ['Nom Produit', 'Format (en cl)', 'Emballage', 'Prix de vente']
+            missing = [c for c in required_cols if c not in df_cr.columns]
+            if missing:
+                st.error(f"Colonnes manquantes dans la feuille 'Saisie' : {missing}")
+            else:
+                df_cr = df_cr[required_cols].copy()
+                df_cr.columns = ['nom_produit', 'format_cl', 'emballage', 'prix_vente']
+                df_cr['nom_produit'] = df_cr['nom_produit'].astype(str).str.upper().str.strip()
+                df_cr['emballage'] = df_cr['emballage'].astype(str).str.upper().str.strip()
+                df_cr['format_cl'] = pd.to_numeric(df_cr['format_cl'], errors='coerce')
+                df_cr['prix_vente'] = pd.to_numeric(df_cr['prix_vente'], errors='coerce')
+                df_cr = df_cr.dropna(subset=['format_cl', 'prix_vente'])
+                df_cr['nom_norm'] = df_cr['nom_produit'].apply(_normalize)
+                pap_max_dict, non_trouves = {}, []
+                for _, row in df.iterrows():
+                    marque_obppc = str(row['marque']).upper().strip()
+                    format_obppc = row['format']
+                    vol_cl = round(float(row['vol']) * 100)
+                    emb_obppc = _detect_emballage(format_obppc)
+                    nom_cr_norm = _normalize(MAPPING_MARQUE.get(marque_obppc, marque_obppc))
+                    mask = df_cr['nom_norm'].str.contains(re.escape(nom_cr_norm), case=False, na=False) & (df_cr['format_cl'] == vol_cl)
+                    if emb_obppc:
+                        mask &= (df_cr['emballage'] == emb_obppc)
+                    match = df_cr[mask]
+                    if not match.empty:
+                        pap_max_dict[(row['marque'], format_obppc)] = float(match['prix_vente'].max())
+                    else:
+                        non_trouves.append(f"{row['marque']} | {format_obppc}")
+                st.session_state.pap_max_data = pap_max_dict
+                st.success(f"✅ {len(pap_max_dict)} PAP max trouvés dans le CR PANEL.") if pap_max_dict else st.warning("Aucun PAP max trouvé.")
+                if non_trouves:
+                    with st.expander(f"⚠️ {len(non_trouves)} SKU sans correspondance"):
+                        for s in non_trouves:
+                            st.text(s)
+        except Exception as e:
+            st.error(f"Erreur de lecture du fichier Excel : {e}")
+
+with pap_tab2:
+    pap_edit_df = pd.DataFrame([{
+        'marque': row['marque'], 'format': row['format'], 'pvc': row['prop_pvf'],
+        'pap_min': row['prop_pvf'],
+        'pap_max': int(st.session_state.pap_max_data.get((row['marque'], row['format']), 0) or 0),
+    } for _, row in df.iterrows()])
+    pap_edited = st.data_editor(
+        pap_edit_df,
+        column_config={
+            'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
+            'format': st.column_config.TextColumn("Format", disabled=True, width=220),
+            'pvc': st.column_config.NumberColumn("NEW PVC", disabled=True, format="%d", width=100),
+            'pap_min': st.column_config.NumberColumn("PAP min (=NEW PVC)", disabled=True, format="%d", width=130),
+            'pap_max': st.column_config.NumberColumn("PAP max (Ar)", min_value=0, step=50, format="%d", width=130),
+        },
+        hide_index=True, width="stretch", num_rows="fixed",
+        height=min(400, 80 + 36 * len(pap_edit_df)), key=f"pap_editor_{cat_key}",
+    )
+    for _, r in pap_edited.iterrows():
+        st.session_state.pap_max_data[(r['marque'], r['format'])] = float(r['pap_max'])
+
+# =============================================================================
+# ÉDITEUR PRIX & CALCUL
+# =============================================================================
+with st.expander("✏️ Éditer les prix", expanded=False):
+    editable = df[['marque', 'format', 'pvf', 'prop_pvf', 'pva', 'pv_ds', 'pvc']].copy()
+    edited = st.data_editor(
+        editable,
+        column_config={
+            'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
+            'format': st.column_config.TextColumn("Format", disabled=True, width=220),
+            'pvf': st.column_config.NumberColumn("OLD PVC", disabled=True, format="%d", width=110),
+            'prop_pvf': st.column_config.NumberColumn("NEW PVC", min_value=0, step=100, format="%d", width=110),
+            'pva': st.column_config.NumberColumn("PVA HT", min_value=0, step=10, format="%d", width=90),
+            'pv_ds': st.column_config.NumberColumn("PV DS HT", min_value=0, step=10, format="%d", width=90),
+            'pvc': st.column_config.NumberColumn("PVC (NEW)", min_value=0, step=10, format="%d", width=90),
+        },
+        hide_index=True, width="stretch", num_rows="fixed",
+        height=min(500, 80 + 36 * len(editable)), key=f"prop_editor_{cat_key}",
+    )
+    for col in ['role', 'vol', 'commentaire']:
+        edited[col] = df[col].reset_index(drop=True).values
+
+d = compute(edited, cfg)
+d['pap_min'] = d['pvc']
+d['pap_max'] = d.apply(lambda r: st.session_state.pap_max_data.get((r['marque'], r['format']), 0), axis=1)
+d['marge_pdv_pap_max'] = d['pap_max'] - d['pvc']
+d['marge_pdv_pap_max_pct'] = d['marge_pdv_pap_max'] / d['pvc'].replace(0, pd.NA)
+d['commentaire'] = d.apply(lambda r: st.session_state.commentaires.get((r['marque'], r['format']), r.get('commentaire', '')), axis=1)
+
+# =============================================================================
+# KPI & VUE D'ENSEMBLE
+# =============================================================================
+n_ok = int((d['statut'] == 'OK').sum())
+n_total = len(d)
+taux = n_ok / n_total * 100 if n_total else 0
+n_pap = int((d['pap_max'] > 0).sum())
+hausse_moy_txt = safe_signed_pct(d['hausse_pct'])
+
+if cfg['has_competitors']:
+    n_star = int((d['type'] == 'STAR').sum())
+    n_comp = int((d['type'] == 'Concurrent').sum())
+    kpi_html = f"""
+    <div class="kpi-band">
+        <div class="kpi-tile"><div class="lab">SKU STAR</div><div class="val">{n_star}</div></div>
+        <div class="kpi-tile"><div class="lab">SKU Concurrents</div><div class="val">{n_comp}</div></div>
+        <div class="kpi-tile"><div class="lab">Conformes</div><div class="val" style="color:{'#34D399' if taux>=70 else '#d29922' if taux>=40 else '#F87171'};">{n_ok}/{n_total}</div></div>
+        <div class="kpi-tile"><div class="lab">Hausse moyenne</div><div class="val">{hausse_moy_txt}</div></div>
+        <div class="kpi-tile"><div class="lab">PAP renseignés</div><div class="val">{n_pap}/{n_total}</div></div>
+    </div>
+    """
+else:
+    kpi_html = f"""
+    <div class="kpi-band">
+        <div class="kpi-tile"><div class="lab">Références</div><div class="val">{n_total}</div></div>
+        <div class="kpi-tile"><div class="lab">Conformes</div><div class="val" style="color:{'#34D399' if taux>=70 else '#d29922' if taux>=40 else '#F87171'};">{n_ok}/{n_total}</div></div>
+        <div class="kpi-tile"><div class="lab">Hausse moyenne</div><div class="val">{hausse_moy_txt}</div></div>
+        <div class="kpi-tile"><div class="lab">Marge DS moy.</div><div class="val">{safe_mean_pct(d['marge_ds_pct'])}</div></div>
+        <div class="kpi-tile"><div class="lab">PAP renseignés</div><div class="val">{n_pap}/{n_total}</div></div>
+    </div>
+    """
+st.markdown(kpi_html, unsafe_allow_html=True)
+
+st.markdown("### Vue d'ensemble")
+html = [
+    '<table class="obppc"><thead><tr>',
+    '<th class="left">Marque</th><th class="left">Rôle</th><th class="left">Format</th>',
+    '<th>Vol (L)</th><th>OLD PVC</th><th>P/L OLD PVC</th><th>Index P/L</th>',
+    '<th>NEW PVC</th><th>Hausse</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th>',
+    '</tr></thead><tbody>',
+]
+for _, row in d.iterrows():
+    color = ROLE_COLORS.get(row['role'], '#64748b')
+    statut_cls = 'ok' if row['statut'] == 'OK' else 'ko'
+    hp_val = row['hausse_pct']
+    if pd.notna(hp_val):
+        hp = float(hp_val) * 100
+        hausse_color = '#34D399' if hp > 0 else '#9CB4AA' if hp == 0 else '#F87171'
+        hausse_txt = f"{fmt(row['hausse'])} ({hp:+.1f}%)"
+    else:
+        hausse_color, hausse_txt = '#9CB4AA', '—'
+    pap_max_txt = fmt(row['pap_max']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
+    marge_pap = safe_pct(row['marge_pdv_pap_max_pct']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
+    html.append(
+        '<tr>'
+        f'<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
+        f'<td class="left"><span class="role-dot" style="background:{color};"></span>{row["role"]}</td>'
+        f'<td class="left">{row["format"]}</td><td class="center">{row["vol"]:.2f}</td>'
+        f'<td class="bold">{fmt(row["pvf"])}</td><td>{fmt(row["p_litre"])}</td>'
+        f'<td class="{statut_cls}">{fmt(row["idx_pl"])} ●</td><td class="bold">{fmt(row["prop_pvf"])}</td>'
+        f'<td style="color:{hausse_color};">{hausse_txt}</td><td>{fmt(row["pap_min"])}</td>'
+        f'<td>{pap_max_txt}</td><td class="muted">{marge_pap}</td></tr>'
+    )
+html.append('</tbody></table>')
+st.markdown(''.join(html), unsafe_allow_html=True)
+
+# =============================================================================
+# DÉTAILS EN ONGLETS
+# =============================================================================
+st.markdown("### Détails par SKU")
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    "Prix & Index", "Marges OLD PVC", "Marges NEW PVC", "📊 Tarifs OLD / NEW PVC", "📈 Graphe Volume / Prix",
+])
+
+with tab1:
+    html = [
+        '<table class="obppc"><thead>',
+        '<tr><th class="left" rowspan="2">Marque</th><th class="left" rowspan="2">Format</th>',
+        '<th class="group-2026" colspan="4">OLD PVC</th><th class="group-2027" colspan="4">NEW PVC</th>',
+        '<th class="group-comment" rowspan="2">Commentaire</th></tr>',
+        '<tr><th>OLD PVC</th><th>P/L</th><th>Idx PVC</th><th>Idx P/L</th>',
+        '<th>NEW PVC</th><th>P/L</th><th>Idx P/L</th><th>Hausse</th></tr></thead><tbody>',
+    ]
+    for _, row in d.iterrows():
+        statut_cls = 'ok' if row['statut'] == 'OK' else 'ko'
+        hp_txt = safe_pct(row['hausse_pct'], 1)
+        if pd.notna(row['hausse_pct']) and float(row['hausse_pct']) > 0:
+            hp_txt = f"+{hp_txt}"
+        html.append(
+            '<tr>'
+            f'<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
+            f'<td class="left">{row["format"]}</td><td>{fmt(row["pvf"])}</td><td>{fmt(row["p_litre"])}</td>'
+            f'<td class="muted">{fmt(row["idx_pvf"])}</td><td class="{statut_cls}">{fmt(row["idx_pl"])}</td>'
+            f'<td>{fmt(row["prop_pvf"])}</td><td>{fmt(row["prop_p_litre"])}</td>'
+            f'<td class="muted">{fmt(row["idx_pl_prop"])}</td><td>{hp_txt}</td>'
+            f'<td class="left muted">{row["commentaire"]}</td></tr>'
+        )
+    html.append('</tbody></table>')
+    st.markdown(''.join(html), unsafe_allow_html=True)
+
+    comment_df = pd.DataFrame([{
+        'Marque': row['marque'], 'Format': row['format'],
+        'Commentaire': st.session_state.commentaires.get((row['marque'], row['format']), row.get('commentaire', '')),
+    } for _, row in d.iterrows()])
+    edited_comments = st.data_editor(
+        comment_df,
+        column_config={
+            'Marque': st.column_config.TextColumn("Marque", disabled=True, width=120),
+            'Format': st.column_config.TextColumn("Format", disabled=True, width=280),
+            'Commentaire': st.column_config.TextColumn("Commentaire", width=650),
+        },
+        hide_index=True, width="stretch", num_rows="fixed",
+        height=min(500, 80 + 36 * len(comment_df)), key=f"comment_editor_{cat_key}",
+    )
+    for _, r in edited_comments.iterrows():
+        st.session_state.commentaires[(r['Marque'], r['Format'])] = r['Commentaire']
+
+with tab2:
+    html = ['<table class="obppc"><thead><tr><th class="left">Marque</th><th class="left">Format</th><th>PVA</th><th>PV DS</th><th>Marge DS</th><th>Taux DS</th><th>NEW PVC</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th></tr></thead><tbody>']
+    for _, row in d.iterrows():
+        pap_max_txt = fmt(row['pap_max']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
+        marge_pap = safe_pct(row['marge_pdv_pap_max_pct']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
+        html.append(f'<tr><td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva"])}</td><td>{fmt(row["pv_ds"])}</td><td>{fmt(row["marge_ds"])}</td><td class="muted">{safe_pct(row["marge_ds_pct"])}</td><td>{fmt(row["pvc"])}</td><td>{fmt(row["pap_min"])}</td><td>{pap_max_txt}</td><td class="muted">{marge_pap}</td></tr>')
+    html.append('</tbody></table>')
+    st.markdown(''.join(html), unsafe_allow_html=True)
+
+with tab3:
+    html = ['<table class="obppc"><thead><tr><th class="left">Marque</th><th class="left">Format</th><th>PVA NEW</th><th>DS NEW</th><th>Marge NEW</th><th>Taux DS</th><th>NEW PVC</th><th>Marge PDV NEW</th><th>Taux PDV NEW</th></tr></thead><tbody>']
+    for _, row in d.iterrows():
+        html.append(f'<tr><td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva_2027"])}</td><td>{fmt(row["pv_ds_2027"])}</td><td>{fmt(row["marge_ds_2027"])}</td><td class="muted">{safe_pct(row["marge_ds_2027_pct"])}</td><td>{fmt(row["pvc_2027"])}</td><td>{fmt(row["marge_pdv_2027"])}</td><td class="muted">{safe_pct(row["marge_pdv_2027_pct"])}</td></tr>')
+    html.append('</tbody></table>')
+    st.markdown(''.join(html), unsafe_allow_html=True)
+
+with tab4:
+    brands_in_cat = sorted(df['marque'].unique())
+    def _emb_of(fmt_str):
+        f = str(fmt_str).upper()
+        if 'FUT' in f: return 'FUT'
+        if 'CAN' in f: return 'CAN'
+        if 'VC' in f: return 'VC'
+        if 'PET' in f: return 'PET'
+        if 'VER' in f or 'VERRE' in f: return 'VER'
+        return '?'
+    col_pairs = sorted({(round(float(r['vol']), 2), _emb_of(r['format'])) for _, r in df.iterrows()}, key=lambda x: (-x[0], x[1]))
+    html = ['<table class="tarif-table"><thead><tr><th class="corner">en Ariary</th>']
+    for vol, emb in col_pairs:
+        label = f"{int(vol)}L" if vol >= 1 else f"{int(round(vol * 100))}cl"
+        html.append(f'<th>{label}<br><span class="sub">{emb}</span></th>')
+    html.append('</tr></thead><tbody>')
+    for brand in brands_in_cat:
+        html.append('<tr>')
+        logo_html = brand_logo_html(brand)
+        name_color = '#5EEAD4' if (cfg['star_brands'] is not None and brand in cfg['star_brands']) else '#FFFFFF'
+        html.append(f'<td class="brand-cell">{logo_html}<span style="color:{name_color}; font-weight:700;">{brand}</span></td>')
+        for vol, emb in col_pairs:
+            match = df[(df['marque'] == brand) & (df['vol'].round(2) == vol) & (df['format'].apply(_emb_of) == emb)]
+            if match.empty:
+                cell = '<span class="empty">—</span>'
+            else:
+                pvf, prop_pvf = int(match.iloc[0]['pvf']), int(match.iloc[0]['prop_pvf'])
+                pvf_txt, prop_txt = f"{pvf:,}".replace(',', ' '), f"{prop_pvf:,}".replace(',', ' ')
+                cell = f'<div class="same-price">{pvf_txt}</div>' if pvf == prop_pvf else f'<div class="old-price">{pvf_txt}</div><div class="new-price">{prop_txt}</div>'
+            html.append(f'<td class="price-cell">{cell}</td>')
+        html.append('</tr>')
+    html.append('</tbody></table>')
+    st.markdown(''.join(html), unsafe_allow_html=True)
 
 with tab5:
     st.markdown("##### 📈 Cumul Star — Graphe en escalier Volume (col) & Valeur CA (Ar)")
-    st.caption("YoY = moyenne simple de **Evol vente cols direct vs A-1** pour les mêmes prix · Croisement Volume / CA mis en évidence")
-    vol_file = st.file_uploader(
-        "Charger le fichier Volume / SKU (ex. data - 2026-12-21T165602.223.xlsx)",
-        type=["xlsx", "xls", "csv"],
-        key="vol_sku_uploader",
-    )
+    st.caption("Moyenne par même prix (PVC) de **Evol vente cols direct vs A-1** · Croisement Volume / CA mis en évidence")
+    vol_file = st.file_uploader("Charger le fichier Volume / SKU", type=["xlsx", "xls", "csv"], key="vol_sku_uploader")
     if vol_file is not None:
         sheet_choice = None
         if not vol_file.name.lower().endswith(".csv"):
             vol_file.seek(0)
             xls_vol = pd.ExcelFile(vol_file)
             sheet_choice = xls_vol.sheet_names[0] if len(xls_vol.sheet_names) == 1 else st.selectbox("Feuille Excel", xls_vol.sheet_names, key="vol_sheet_select")
-
         df_parsed, is_star_export = _parse_volume_sku_file(vol_file, sheet_name=sheet_choice)
         if is_star_export:
             df_v = df_parsed.dropna(subset=["PVC", "Volume_col"]).copy()
@@ -801,34 +1213,23 @@ with tab5:
             c_opt1, c_opt2, c_opt3, c_opt4 = st.columns(4)
             show_vol_labels = c_opt1.checkbox("Étiquettes Volume", value=True, key="show_vol_labels")
             show_ca_labels = c_opt2.checkbox("Étiquettes CA", value=True, key="show_ca_labels")
-            show_yoy = c_opt3.checkbox("Afficher YoY moyen", value=True, key="show_yoy_labels")
+            show_yoy = c_opt3.checkbox("Afficher YoY moyen (PVC)", value=True, key="show_yoy_labels")
             highlight_cross = c_opt4.checkbox("Mettre en évidence le croisement", value=True, key="highlight_cross")
 
             df_plot = df_seg[df_seg["Marque"].isin(sel_brands)].copy()
             if not df_plot.empty:
-                # Moyenne simple de "Evol vente cols direct vs A-1" pour les mêmes prix (PVC)
                 agg_plot = (
                     df_plot.groupby("PVC", as_index=False)
-                    .agg(
-                        Volume_col=("Volume_col", "sum"),
-                        Valeur_CA=("Valeur_CA", "sum"),
-                        YoY_moy_pct=("YoY_pct_file", "mean"),
-                    )
-                    .sort_values("PVC", ascending=True)
-                    .reset_index(drop=True)
+                    .agg(Volume_col=("Volume_col", "sum"), Valeur_CA=("Valeur_CA", "sum"), YoY_moy_pct=("YoY_pct_file", "mean"))
+                    .sort_values("PVC", ascending=True).reset_index(drop=True)
                 )
                 total_vol = agg_plot["Volume_col"].sum()
                 total_val = agg_plot["Valeur_CA"].sum()
                 agg_plot["Vol_pct"] = agg_plot["Volume_col"] / total_vol * 100.0
                 agg_plot["Cumul_Vol_pct"] = agg_plot["Vol_pct"].cumsum()
-
                 cumul_ca_val = agg_plot["Valeur_CA"].cumsum() if ca_cumul_dir == "Gauche → Droite" else agg_plot["Valeur_CA"].iloc[::-1].cumsum().iloc[::-1]
-                if ca_cumul_mode == "Pourcentage (%)":
-                    agg_plot["Cumul_CA"] = cumul_ca_val / total_val * 100.0 if total_val > 0 else 0.0
-                    y2_label = "Cumul CA (%)"
-                else:
-                    agg_plot["Cumul_CA"] = cumul_ca_val
-                    y2_label = "Cumul CA (Ar)"
+                agg_plot["Cumul_CA"] = cumul_ca_val / total_val * 100.0 if (ca_cumul_mode == "Pourcentage (%)" and total_val > 0) else cumul_ca_val
+                y2_label = "Cumul CA (%)" if ca_cumul_mode == "Pourcentage (%)" else "Cumul CA (Ar)"
 
                 plt.style.use("dark_background")
                 fig, ax1 = plt.subplots(figsize=(13.6, 6.4))
@@ -856,14 +1257,13 @@ with tab5:
                 crossings = []
                 if ca_cumul_mode == "Pourcentage (%)" and len(x_vals) > 1:
                     for i in range(len(x_vals) - 1):
-                        d0 = y_vol[i] - y_ca[i]
-                        d1 = y_vol[i + 1] - y_ca[i + 1]
+                        d0, d1 = y_vol[i] - y_ca[i], y_vol[i + 1] - y_ca[i + 1]
                         if d0 == 0:
                             crossings.append((x_vals[i], y_vol[i]))
                         elif (d0 < 0 and d1 > 0) or (d0 > 0 and d1 < 0):
                             crossings.append((x_vals[i + 1], 0.5 * (y_vol[i + 1] + y_ca[i + 1])))
 
-                def _fmt_yoy(v):
+                def _fmt_yoy_clean(v):
                     return "—" if pd.isna(v) else f"{v:+.1f}%"
 
                 step_stride = max(1, len(x_vals) // 10)
@@ -872,14 +1272,9 @@ with tab5:
                         if i not in (0, len(x_vals) - 1) and (i % step_stride != 0):
                             continue
                         xv, yv, yoy_v = x_vals[i], y_vol[i], agg_plot["YoY_moy_pct"].iloc[i]
-                        txt = f"{int(xv):,} Ar · {yv:.0f}%" + (f" · YoY {_fmt_yoy(yoy_v)}" if show_yoy else "")
+                        txt = f"{int(xv):,} Ar · {yv:.0f}%" + (f" · YoY {_fmt_yoy_clean(yoy_v)}" if show_yoy else "")
                         dy = -18 if (i % 2 == 1 or yv > 90) else 14
-                        ax1.annotate(
-                            txt.replace(",", " "),
-                            xy=(xv, yv), xytext=(0, dy), textcoords="offset points",
-                            ha="center", fontsize=7.2, color="#5EEAD4",
-                            bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#5EEAD4", lw=0.5, alpha=0.92),
-                        )
+                        ax1.annotate(txt.replace(",", " "), xy=(xv, yv), xytext=(0, dy), textcoords="offset points", ha="center", fontsize=7.2, color="#5EEAD4", bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#5EEAD4", lw=0.5, alpha=0.92))
 
                 if show_ca_labels:
                     ca_max = max(float(np.max(np.abs(y_ca))), 1.0)
@@ -888,29 +1283,16 @@ with tab5:
                             continue
                         xv, yc, yoy_v = x_vals[i], y_ca[i], agg_plot["YoY_moy_pct"].iloc[i]
                         val_txt = f"{yc:.0f}%" if ca_cumul_mode == "Pourcentage (%)" else (f"{yc/1e6:.1f}M" if abs(yc) >= 1e6 else f"{yc/1e3:.0f}k")
-                        txt = f"{int(xv):,} Ar · {val_txt}" + (f" · YoY {_fmt_yoy(yoy_v)}" if show_yoy else "")
+                        txt = f"{int(xv):,} Ar · {val_txt}" + (f" · YoY {_fmt_yoy_clean(yoy_v)}" if show_yoy else "")
                         dy = -26 if (i % 2 == 0 or yc / ca_max > 0.88) else 22
-                        ax2.annotate(
-                            txt.replace(",", " "),
-                            xy=(xv, yc), xytext=(0, dy), textcoords="offset points",
-                            ha="center", fontsize=7.2, color="#FBBF24",
-                            bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#FBBF24", lw=0.5, alpha=0.92),
-                        )
+                        ax2.annotate(txt.replace(",", " "), xy=(xv, yc), xytext=(0, dy), textcoords="offset points", ha="center", fontsize=7.2, color="#FBBF24", bbox=dict(boxstyle="round,pad=0.2", fc="#0B1718", ec="#FBBF24", lw=0.5, alpha=0.92))
 
                 if highlight_cross and crossings:
                     for idx_c, (xc, yc) in enumerate(crossings):
                         ax1.axvline(xc, color="#FF4D4D", linestyle=":", linewidth=1.6, alpha=0.9)
                         ax1.scatter([xc], [yc], s=180, facecolors="none", edgecolors="#FF4D4D", linewidths=2.2, zorder=7)
                         ax1.scatter([xc], [yc], s=48, color="#FF4D4D", zorder=8)
-                        ax1.annotate(
-                            f"Croisement · {int(xc):,} Ar ({yc:.0f}%)".replace(",", " "),
-                            xy=(xc, yc), xytext=(14, 14 if idx_c % 2 == 0 else -20),
-                            textcoords="offset points", ha="left", va="center",
-                            fontsize=8.2, fontweight="bold", color="#FFFFFF",
-                            arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.4),
-                            bbox=dict(boxstyle="round,pad=0.32", fc="#2A0E12", ec="#FF4D4D", lw=1.2),
-                            zorder=9,
-                        )
+                        ax1.annotate(f"Croisement · {int(xc):,} Ar ({yc:.0f}%)".replace(",", " "), xy=(xc, yc), xytext=(14, 14 if idx_c % 2 == 0 else -20), textcoords="offset points", ha="left", va="center", fontsize=8.2, fontweight="bold", color="#FFFFFF", arrowprops=dict(arrowstyle="->", color="#FF4D4D", lw=1.4), bbox=dict(boxstyle="round,pad=0.32", fc="#2A0E12", ec="#FF4D4D", lw=1.2), zorder=9)
 
                 ax1.set_ylim(0, max(118, float(np.max(y_vol)) * 1.18))
                 if ca_cumul_mode == "Pourcentage (%)":
@@ -926,16 +1308,18 @@ with tab5:
                 st.pyplot(fig, width="stretch")
                 plt.close(fig)
 
-                st.dataframe(
-                    agg_plot.rename(columns={
-                        "PVC": "PVC (Ar)",
-                        "Volume_col": "Volume (col)",
-                        "Valeur_CA": "Valeur CA (Ar)",
-                        "YoY_moy_pct": "YoY moyen (Evol vente cols direct vs A-1 %)",
-                        "Vol_pct": "Part Vol (%)",
-                        "Cumul_Vol_pct": "Cumul Vol (%)",
-                        "Cumul_CA": y2_label,
-                    }),
-                    width="stretch",
-                    hide_index=True,
-                )
+                st.dataframe(agg_plot.rename(columns={"PVC": "PVC (Ar)", "Volume_col": "Volume (col)", "Valeur_CA": "Valeur CA (Ar)", "YoY_moy_pct": "YoY moyen PVC (%)", "Vol_pct": "Part Vol (%)", "Cumul_Vol_pct": "Cumul Vol (%)", "Cumul_CA": y2_label}), width="stretch", hide_index=True)
+
+# =============================================================================
+# EXPORT
+# =============================================================================
+st.markdown("---")
+export_df = d[['marque', 'type', 'role', 'format', 'vol', 'pvf', 'p_litre', 'idx_pvf', 'idx_pl', 'prop_pvf', 'prop_p_litre', 'idx_pl_prop', 'hausse', 'hausse_pct', 'pva', 'pv_ds', 'marge_ds', 'marge_ds_pct', 'pvc', 'pap_min', 'pap_max', 'marge_pdv_pap_max', 'marge_pdv_pap_max_pct', 'statut', 'commentaire']].copy()
+c_exp1, c_exp2 = st.columns(2)
+with c_exp1:
+    st.download_button("📥 Exporter CSV", data=export_df.to_csv(index=False, sep=';').encode('utf-8-sig'), file_name=f"OBPPC_{cat_key}_NEW_PVC.csv", mime="text/csv", width="stretch")
+with c_exp2:
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine='openpyxl') as writer:
+        export_df.to_excel(writer, sheet_name=f"OBPPC_{cat_key}", index=False)
+    st.download_button("📥 Exporter Excel", data=buf.getvalue(), file_name=f"OBPPC_{cat_key}_NEW_PVC.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
