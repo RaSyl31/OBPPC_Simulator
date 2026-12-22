@@ -277,6 +277,31 @@ st.markdown(
             background-color: #0F1F20;
         }
 
+        .obppc tbody tr.ref-row td,
+        .obppc tbody tr.ref-row:nth-child(even) td {
+            background-color: rgba(251, 191, 36, 0.22) !important;
+            border-top: 1px solid rgba(251, 191, 36, 0.55) !important;
+            border-bottom: 1px solid rgba(251, 191, 36, 0.55) !important;
+        }
+
+        .obppc tbody tr.ref-row:hover td {
+            background-color: rgba(251, 191, 36, 0.30) !important;
+        }
+
+        .ref-badge {
+            display: inline-block;
+            background: rgba(251, 191, 36, 0.25);
+            border: 1px solid rgba(251, 191, 36, 0.65);
+            color: #FDE68A;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            border-radius: 3px;
+            padding: 0 5px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
         .obppc tr:hover td,
         .tarif-table tr:hover td {
             background-color: #162D2E !important;
@@ -548,10 +573,38 @@ DATA_ENERGY = [
 ]
 
 CATEGORIES = {
-    'BI': {'label': 'BI — Bière', 'data': DATA_BI, 'ref_pvf': 4500, 'ref_pl': 4500 / 0.65, 'ref_label_pvf': 'THB Pilsener 65 cl VER', 'ref_label_pl': 'THB Pilsener 65 cl VER', 'star_brands': None, 'has_competitors': False},
-    'BG': {'label': 'BG — Boissons Gazeuses', 'data': DATA_BG, 'ref_pvf': 2000, 'ref_pl': 2000 / 0.50, 'ref_label_pvf': 'CAPRICE PET 50 cl', 'ref_label_pl': 'CAPRICE PET 50 cl', 'star_brands': {'WOCO', 'CAPRICE', 'TONIC'}, 'has_competitors': True},
-    'EAUX': {'label': 'EAUX — Eaux', 'data': DATA_EAUX, 'ref_pvf': 2100, 'ref_pl': 2100 / 1.00, 'ref_label_pvf': 'Cristalline 100 cl PET', 'ref_label_pl': 'Cristalline 100 cl PET', 'star_brands': {'Cristal', 'Cristalline', 'Eau vive'}, 'has_competitors': True},
-    'ENERGY': {'label': 'ENERGY — Boissons Énergisantes', 'data': DATA_ENERGY, 'ref_pvf': 3500, 'ref_pl': 3500 / 0.35, 'ref_label_pvf': 'XXL PET 35 cl', 'ref_label_pl': 'XXL PET 35 cl', 'star_brands': {'XXL', 'FOSA', 'BOOST VITALITY'}, 'has_competitors': True},
+    'BI': {
+        'label': 'BI — Bière', 'data': DATA_BI,
+        'ref_pvf': 4500, 'ref_pl': 4500 / 0.65,
+        'ref_pvf_new': 4700, 'ref_pl_new': 4700 / 0.65,
+        'ref_marque': 'THB', 'ref_format': 'THB Pilsener 65 cl VER',
+        'ref_label_pvf': 'THB Pilsener 65 cl VER', 'ref_label_pl': 'THB Pilsener 65 cl VER',
+        'star_brands': None, 'has_competitors': False,
+    },
+    'BG': {
+        'label': 'BG — Boissons Gazeuses', 'data': DATA_BG,
+        'ref_pvf': 2000, 'ref_pl': 2000 / 0.50,
+        'ref_pvf_new': 2000, 'ref_pl_new': 2000 / 0.50,
+        'ref_marque': 'CAPRICE', 'ref_format': 'PET 50',
+        'ref_label_pvf': 'CAPRICE PET 50 cl', 'ref_label_pl': 'CAPRICE PET 50 cl',
+        'star_brands': {'WOCO', 'CAPRICE', 'TONIC'}, 'has_competitors': True,
+    },
+    'EAUX': {
+        'label': 'EAUX — Eaux', 'data': DATA_EAUX,
+        'ref_pvf': 2100, 'ref_pl': 2100 / 1.00,
+        'ref_pvf_new': 2300, 'ref_pl_new': 2300 / 1.00,
+        'ref_marque': 'Cristalline', 'ref_format': 'Cristalline 100 cl PET',
+        'ref_label_pvf': 'Cristalline 100 cl PET', 'ref_label_pl': 'Cristalline 100 cl PET',
+        'star_brands': {'Cristal', 'Cristalline', 'Eau vive'}, 'has_competitors': True,
+    },
+    'ENERGY': {
+        'label': 'ENERGY — Boissons Énergisantes', 'data': DATA_ENERGY,
+        'ref_pvf': 3500, 'ref_pl': 3500 / 0.35,
+        'ref_pvf_new': 3500, 'ref_pl_new': 3500 / 0.35,
+        'ref_marque': 'XXL', 'ref_format': 'PET 35',
+        'ref_label_pvf': 'XXL PET 35 cl', 'ref_label_pl': 'XXL PET 35 cl',
+        'star_brands': {'XXL', 'FOSA', 'BOOST VITALITY'}, 'has_competitors': True,
+    },
 }
 
 ROLE_COLORS = {
@@ -700,9 +753,16 @@ def compute(df, cfg):
     d['prop_p_litre'] = d['prop_pvf'] / vol_safe
     ref_pvf = cfg['ref_pvf']
     ref_pl = cfg['ref_pl']
+    # Référence P/L NEW PVC : basée sur le nouveau prix du SKU de référence (dynamique si édité)
+    ref_pl_new = cfg.get('ref_pl_new', ref_pl)
+    ref_match = d[(d['marque'] == cfg.get('ref_marque')) & (d['format'] == cfg.get('ref_format'))]
+    if not ref_match.empty:
+        ref_val_new = pd.to_numeric(ref_match.iloc[0]['prop_p_litre'], errors='coerce')
+        if pd.notna(ref_val_new) and ref_val_new > 0:
+            ref_pl_new = float(ref_val_new)
     d['idx_pvf'] = (d['pvf'] / ref_pvf * 100).round(0).astype('Int64')
     d['idx_pl'] = (d['p_litre'] / ref_pl * 100).round(0).astype('Int64')
-    d['idx_pl_prop'] = (d['prop_p_litre'] / ref_pl * 100).round(0).astype('Int64')
+    d['idx_pl_prop'] = (d['prop_p_litre'] / ref_pl_new * 100).round(0).astype('Int64')
     d['marge_ds'] = d['pv_ds'] - d['pva']
     d['marge_ds_pct'] = d['marge_ds'] / d['pva'].replace(0, pd.NA)
     d['marge_pdv'] = d['pvc'] - d['pv_ds']
@@ -1194,9 +1254,12 @@ for _, row in d.iterrows():
         hausse_color, hausse_txt = '#9CB4AA', '—'
     pap_max_txt = fmt(row['pap_max']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
     marge_pap = safe_pct(row['marge_pdv_pap_max_pct']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
+    is_ref_row = (row["marque"] == cfg.get("ref_marque") and row["format"] == cfg.get("ref_format"))
+    tr_open = '<tr class="ref-row">' if is_ref_row else '<tr>'
+    ref_badge = '<span class="ref-badge">RÉF</span>' if is_ref_row else ''
     html.append(
-        '<tr>'
-        f'<td class="left bold nowrap">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
+        f'{tr_open}'
+        f'<td class="left bold nowrap">{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td>'
         f'<td class="left nowrap"><span class="role-dot" style="background:{color};"></span>{row["role"]}</td>'
         f'<td class="left nowrap">{row["format"]}</td>'
         f'<td class="center nowrap">{row["vol"]:.2f}</td>'
@@ -1238,9 +1301,12 @@ with tab1:
         hp_txt = safe_pct(row['hausse_pct'], 1)
         if pd.notna(row['hausse_pct']) and float(row['hausse_pct']) > 0:
             hp_txt = f"+{hp_txt}"
+        is_ref_row = (row["marque"] == cfg.get("ref_marque") and row["format"] == cfg.get("ref_format"))
+        tr_open = '<tr class="ref-row">' if is_ref_row else '<tr>'
+        ref_badge = '<span class="ref-badge">RÉF</span>' if is_ref_row else ''
         html.append(
-            '<tr>'
-            f'<td class="left bold nowrap">{brand_name_html(row["marque"], cfg["star_brands"])}</td>'
+            f'{tr_open}'
+            f'<td class="left bold nowrap">{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td>'
             f'<td class="left nowrap">{row["format"]}</td><td>{fmt(row["pvf"])}</td><td>{fmt(row["p_litre"])}</td>'
             f'<td class="muted">{fmt(row["idx_pvf"])}</td><td class="{statut_old_cls}">{fmt(row["idx_pl"])}</td>'
             f'<td>{fmt(row["prop_pvf"])}</td><td>{fmt(row["prop_p_litre"])}</td>'
@@ -1272,14 +1338,20 @@ with tab2:
     for _, row in d.iterrows():
         pap_max_txt = fmt(row['pap_max']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
         marge_pap = safe_pct(row['marge_pdv_pap_max_pct']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
-        html.append(f'<tr><td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva"])}</td><td>{fmt(row["pv_ds"])}</td><td>{fmt(row["marge_ds"])}</td><td class="muted">{safe_pct(row["marge_ds_pct"])}</td><td>{fmt(row["pvf"])}</td><td>{fmt(row["pap_min"])}</td><td>{pap_max_txt}</td><td class="muted">{marge_pap}</td></tr>')
+        is_ref_row = (row["marque"] == cfg.get("ref_marque") and row["format"] == cfg.get("ref_format"))
+        tr_open = '<tr class="ref-row">' if is_ref_row else '<tr>'
+        ref_badge = '<span class="ref-badge">RÉF</span>' if is_ref_row else ''
+        html.append(f'{tr_open}<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva"])}</td><td>{fmt(row["pv_ds"])}</td><td>{fmt(row["marge_ds"])}</td><td class="muted">{safe_pct(row["marge_ds_pct"])}</td><td>{fmt(row["pvf"])}</td><td>{fmt(row["pap_min"])}</td><td>{pap_max_txt}</td><td class="muted">{marge_pap}</td></tr>')
     html.append('</tbody></table></div>')
     st.markdown(''.join(html), unsafe_allow_html=True)
 
 with tab3:
     html = ['<div class="obppc-wrap"><table class="obppc"><thead><tr><th class="left">Marque</th><th class="left">Format</th><th>PVA NEW</th><th>DS NEW</th><th>Marge NEW</th><th>Taux DS</th><th>NEW PVC</th><th>Marge PDV NEW</th><th>Taux PDV NEW</th></tr></thead><tbody>']
     for _, row in d.iterrows():
-        html.append(f'<tr><td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva_2027"])}</td><td>{fmt(row["pv_ds_2027"])}</td><td>{fmt(row["marge_ds_2027"])}</td><td class="muted">{safe_pct(row["marge_ds_2027_pct"])}</td><td>{fmt(row["pvc_2027"])}</td><td>{fmt(row["marge_pdv_2027"])}</td><td class="muted">{safe_pct(row["marge_pdv_2027_pct"])}</td></tr>')
+        is_ref_row = (row["marque"] == cfg.get("ref_marque") and row["format"] == cfg.get("ref_format"))
+        tr_open = '<tr class="ref-row">' if is_ref_row else '<tr>'
+        ref_badge = '<span class="ref-badge">RÉF</span>' if is_ref_row else ''
+        html.append(f'{tr_open}<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva_2027"])}</td><td>{fmt(row["pv_ds_2027"])}</td><td>{fmt(row["marge_ds_2027"])}</td><td class="muted">{safe_pct(row["marge_ds_2027_pct"])}</td><td>{fmt(row["pvc_2027"])}</td><td>{fmt(row["marge_pdv_2027"])}</td><td class="muted">{safe_pct(row["marge_pdv_2027_pct"])}</td></tr>')
     html.append('</tbody></table></div>')
     st.markdown(''.join(html), unsafe_allow_html=True)
 
