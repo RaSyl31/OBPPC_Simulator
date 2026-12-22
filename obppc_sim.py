@@ -1077,6 +1077,8 @@ if 'pap_max_data' not in st.session_state:
     st.session_state.pap_max_data = {}
 if 'commentaires' not in st.session_state:
     st.session_state.commentaires = {}
+if 'role_overrides' not in st.session_state:
+    st.session_state.role_overrides = {}
 
 # =============================================================================
 # SIDEBAR
@@ -1088,13 +1090,16 @@ with st.sidebar:
     cat_key = st.selectbox("Catégorie", options=list(CATEGORIES.keys()), format_func=lambda k: CATEGORIES[k]['label'])
     cfg = CATEGORIES[cat_key]
     df_raw = pd.DataFrame(cfg['data'])
+    df_raw['role'] = df_raw.apply(
+        lambda r: st.session_state.role_overrides.get((r['marque'], r['format']), r['role']), axis=1
+    )
     marques = st.multiselect("Marques", options=sorted(df_raw['marque'].unique()), default=sorted(df_raw['marque'].unique()))
     roles = st.multiselect("Rôles OBPPC", options=list(df_raw['role'].unique()), default=list(df_raw['role'].unique()))
     st.markdown("---")
     if st.button("Réinitialiser", width="stretch"):
         for k in list(st.session_state.keys()):
             if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor')) or k in (
-                'commentaires', 'pap_max_data', 'ca_cumul_dir_select_v2', 'sku_price_search',
+                'commentaires', 'pap_max_data', 'role_overrides', 'ca_cumul_dir_select_v2', 'sku_price_search',
                 'vol_filter_source', 'show_conc_curve',
             ):
                 del st.session_state[k]
@@ -1204,8 +1209,10 @@ with pap_tab1:
             st.error(f"Erreur de lecture du fichier Excel : {e}")
 
 with pap_tab2:
+    role_options = list(ROLE_COLORS.keys())
     pap_edit_df = pd.DataFrame([{
-        'marque': row['marque'], 'format': row['format'], 'pvc': row['prop_pvf'],
+        'marque': row['marque'], 'format': row['format'], 'role': row['role'],
+        'pvc': row['prop_pvf'],
         'pap_min': row['prop_pvf'],
         'pap_max': int(st.session_state.pap_max_data.get((row['marque'], row['format']), 0) or 0),
     } for _, row in df.iterrows()])
@@ -1214,6 +1221,7 @@ with pap_tab2:
         column_config={
             'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
             'format': st.column_config.TextColumn("Format", disabled=True, width=220),
+            'role': st.column_config.SelectboxColumn("Rôle", options=role_options, required=True, width=210),
             'pvc': st.column_config.NumberColumn("NEW PVC", disabled=True, format="%d", width=100),
             'pap_min': st.column_config.NumberColumn("PAP min (=NEW PVC)", disabled=True, format="%d", width=130),
             'pap_max': st.column_config.NumberColumn("PAP max (Ar)", min_value=0, step=50, format="%d", width=130),
@@ -1221,8 +1229,16 @@ with pap_tab2:
         hide_index=True, width="stretch", num_rows="fixed",
         height=min(400, 80 + 36 * len(pap_edit_df)), key=f"pap_editor_{cat_key}",
     )
+    _role_changed = False
     for _, r in pap_edited.iterrows():
-        st.session_state.pap_max_data[(r['marque'], r['format'])] = float(r['pap_max'])
+        _sku_key = (r['marque'], r['format'])
+        st.session_state.pap_max_data[_sku_key] = float(r['pap_max'])
+        _prev_role = st.session_state.role_overrides.get(_sku_key, df.loc[(df['marque'] == r['marque']) & (df['format'] == r['format']), 'role'].iloc[0])
+        if r['role'] != _prev_role:
+            st.session_state.role_overrides[_sku_key] = r['role']
+            _role_changed = True
+    if _role_changed:
+        st.rerun()
 
 # =============================================================================
 # ÉDITEUR PRIX & CALCUL
@@ -1245,6 +1261,9 @@ with st.expander("✏️ Éditer les prix", expanded=False):
     )
     for col in ['role', 'vol', 'commentaire']:
         edited[col] = df[col].reset_index(drop=True).values
+    edited['role'] = edited.apply(
+        lambda r: st.session_state.role_overrides.get((r['marque'], r['format']), r['role']), axis=1
+    )
 
 d = compute(edited, cfg)
 d['pap_min'] = d['pvc']
