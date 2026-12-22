@@ -1064,10 +1064,10 @@ st.markdown(kpi_html, unsafe_allow_html=True)
 
 st.markdown("### Vue d'ensemble")
 html = [
-    '<table class="obppc"><thead><tr>',
+    '<div class="obppc-wrap"><table class="obppc"><thead><tr>',
     '<th class="left">Marque</th><th class="left">Rôle</th><th class="left">Format</th>',
     '<th>Vol (L)</th><th>OLD PVC</th><th>P/L OLD PVC</th><th>Index P/L</th>',
-    '<th>NEW PVC</th><th>Hausse</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th>',
+    '<th>NEW PVC</th><th>P/L NEW PVC</th><th>Hausse</th><th>PAP min</th><th>PAP max</th><th>Marge PDV/PAP max</th>',
     '</tr></thead><tbody>',
 ]
 for _, row in d.iterrows():
@@ -1089,10 +1089,11 @@ for _, row in d.iterrows():
         f'<td class="left">{row["format"]}</td><td class="center">{row["vol"]:.2f}</td>'
         f'<td class="bold">{fmt(row["pvf"])}</td><td>{fmt(row["p_litre"])}</td>'
         f'<td class="{statut_cls}">{fmt(row["idx_pl"])} ●</td><td class="bold">{fmt(row["prop_pvf"])}</td>'
+        f'<td>{fmt(row["prop_p_litre"])}</td>'
         f'<td style="color:{hausse_color};">{hausse_txt}</td><td>{fmt(row["pap_min"])}</td>'
         f'<td>{pap_max_txt}</td><td class="muted">{marge_pap}</td></tr>'
     )
-html.append('</tbody></table>')
+html.append('</tbody></table></div>')
 st.markdown(''.join(html), unsafe_allow_html=True)
 
 # =============================================================================
