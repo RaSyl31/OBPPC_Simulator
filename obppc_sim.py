@@ -1082,79 +1082,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-MAPPING_MARQUE = {
-    'WOCO': 'WORLD COLA', 'COCA': 'COCA COLA', 'FANTA': 'FANTA', 'CAPRICE': 'CAPRICE',
-    'TONIC': 'TONIC', 'CRISTAL': 'CRISTAL', 'CRISTALLINE': 'CRISTALLINE', 'EAU VIVE': 'EAU VIVE',
-    'RANOVISY': 'RANO VISY', 'VISY GASY': 'VISY GASY', 'OLYMPIKO': 'OLYMPIKO', 'NATUR EAU': "NATUR'EAU",
-    'BEAUFORT': 'BEAUFORT', 'GOLD': 'GOLD', 'THB': 'THB', 'QUEEN': 'QUEENS', 'FRESH': 'FRESH',
-    'XXL': 'XXL', 'FOSA': 'FOSA', 'BOOST VITALITY': 'BOOST', 'DYNAMIC': 'DYNAMIC',
-    'RED BULL': 'RED BULL', 'MONSTER': 'MONSTER',
-}
-
-pap_tab1, pap_tab2 = st.tabs(["📥 Importer CR PANEL (Excel)", "✏️ Saisie manuelle"])
-with pap_tab1:
-    uploaded = st.file_uploader("Charger le fichier CR PANEL (Excel)", type=['xlsx', 'xls'])
-    if uploaded is not None:
-        try:
-            df_cr = pd.read_excel(uploaded, sheet_name='Saisie')
-            required_cols = ['Nom Produit', 'Format (en cl)', 'Emballage', 'Prix de vente']
-            missing = [c for c in required_cols if c not in df_cr.columns]
-            if missing:
-                st.error(f"Colonnes manquantes dans la feuille 'Saisie' : {missing}")
-            else:
-                df_cr = df_cr[required_cols].copy()
-                df_cr.columns = ['nom_produit', 'format_cl', 'emballage', 'prix_vente']
-                df_cr['nom_produit'] = df_cr['nom_produit'].astype(str).str.upper().str.strip()
-                df_cr['emballage'] = df_cr['emballage'].astype(str).str.upper().str.strip()
-                df_cr['format_cl'] = pd.to_numeric(df_cr['format_cl'], errors='coerce')
-                df_cr['prix_vente'] = pd.to_numeric(df_cr['prix_vente'], errors='coerce')
-                df_cr = df_cr.dropna(subset=['format_cl', 'prix_vente'])
-                df_cr['nom_norm'] = df_cr['nom_produit'].apply(_normalize)
-                pap_max_dict, non_trouves = {}, []
-                for _, row in df.iterrows():
-                    marque_obppc = str(row['marque']).upper().strip()
-                    format_obppc = row['format']
-                    vol_cl = round(float(row['vol']) * 100)
-                    emb_obppc = _detect_emballage(format_obppc)
-                    nom_cr_norm = _normalize(MAPPING_MARQUE.get(marque_obppc, marque_obppc))
-                    mask = df_cr['nom_norm'].str.contains(re.escape(nom_cr_norm), case=False, na=False) & (df_cr['format_cl'] == vol_cl)
-                    if emb_obppc:
-                        mask &= (df_cr['emballage'] == emb_obppc)
-                    match = df_cr[mask]
-                    if not match.empty:
-                        pap_max_dict[(row['marque'], format_obppc)] = float(match['prix_vente'].max())
-                    else:
-                        non_trouves.append(f"{row['marque']} | {format_obppc}")
-                st.session_state.pap_max_data = pap_max_dict
-                st.success(f"✅ {len(pap_max_dict)} PAP max trouvés dans le CR PANEL.") if pap_max_dict else st.warning("Aucun PAP max trouvé.")
-                if non_trouves:
-                    with st.expander(f"⚠️ {len(non_trouves)} SKU sans correspondance"):
-                        for s in non_trouves:
-                            st.text(s)
-        except Exception as e:
-            st.error(f"Erreur de lecture du fichier Excel : {e}")
-
-with pap_tab2:
-    pap_edit_df = pd.DataFrame([{
-        'marque': row['marque'], 'format': row['format'], 'pvc': row['prop_pvf'],
-        'pap_min': row['prop_pvf'],
-        'pap_max': int(st.session_state.pap_max_data.get((row['marque'], row['format']), 0) or 0),
-    } for _, row in df.iterrows()])
-    pap_edited = st.data_editor(
-        pap_edit_df,
-        column_config={
-            'marque': st.column_config.TextColumn("Marque", disabled=True, width=100),
-            'format': st.column_config.TextColumn("Format", disabled=True, width=220),
-            'pvc': st.column_config.NumberColumn("NEW PVC", disabled=True, format="%d", width=100),
-            'pap_min': st.column_config.NumberColumn("PAP min (=NEW PVC)", disabled=True, format="%d", width=130),
-            'pap_max': st.column_config.NumberColumn("PAP max (Ar)", min_value=0, step=50, format="%d", width=130),
-        },
-        hide_index=True, width="stretch", num_rows="fixed",
-        height=min(400, 80 + 36 * len(pap_edit_df)), key=f"pap_editor_{cat_key}",
-    )
-    for _, r in pap_edited.iterrows():
-        st.session_state.pap_max_data[(r['marque'], r['format'])] = float(r['pap_max'])
-
 # =============================================================================
 # ÉDITEUR PRIX & CALCUL
 # =============================================================================
@@ -1971,3 +1898,4 @@ with c_exp2:
     with pd.ExcelWriter(buf, engine='openpyxl') as writer:
         export_df.to_excel(writer, sheet_name=f"OBPPC_{cat_key}", index=False)
     st.download_button("📥 Exporter Excel", data=buf.getvalue(), file_name=f"OBPPC_{cat_key}_NEW_PVC.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
+```[cite: 1]
