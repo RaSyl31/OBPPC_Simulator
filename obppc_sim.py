@@ -35,9 +35,7 @@ st.markdown(
             --accent-green: #34D399;
             --accent-amber: #FBBF24;
             --accent-red: #F87171;
-            --accent-conc: #5EEAD4;
-            --star-red: #CE2424;
-            --star-red-bright: #FF4D4D;
+            --accent-conc: #C084FC;
         }
 
         .stApp,
@@ -332,7 +330,6 @@ st.markdown(
         .obppc td.mint { color: var(--accent-mint) !important; font-weight: 600; }
         .obppc td.amber { color: var(--accent-amber) !important; font-weight: 600; }
         .obppc td.conc { color: var(--accent-conc) !important; font-weight: 600; }
-        .obppc td.star-red { color: #FF5C5C !important; font-weight: 700; }
 
         .obppc td.sku-cell {
             text-align: left !important;
@@ -343,22 +340,22 @@ st.markdown(
 
         .sku-pill {
             display: inline-block;
-            background: rgba(206, 36, 36, 0.20);
-            border: 1px solid rgba(206, 36, 36, 0.80);
-            color: #FFE4E4;
+            background: rgba(94, 234, 212, 0.08);
+            border: 1px solid rgba(94, 234, 212, 0.22);
+            color: #E2F1EC;
             border-radius: 4px;
             padding: 1px 6px;
             margin: 2px 4px 2px 0;
             font-size: 0.72rem;
-            font-weight: 600;
+            font-weight: 500;
             white-space: nowrap;
         }
 
         .sku-pill-conc {
             display: inline-block;
-            background: rgba(94, 234, 212, 0.08);
-            border: 1px solid rgba(94, 234, 212, 0.28);
-            color: #E2F1EC;
+            background: rgba(192, 132, 252, 0.12);
+            border: 1px solid rgba(192, 132, 252, 0.35);
+            color: #F3E8FF;
             border-radius: 4px;
             padding: 1px 6px;
             margin: 2px 4px 2px 0;
@@ -658,6 +655,39 @@ def status_from_idx(idx, role):
     return '—'
 
 
+def recommandation_from_idx(idx, role, vol, ref_pl_new):
+    if pd.isna(idx) or pd.isna(vol) or vol <= 0 or pd.isna(ref_pl_new) or ref_pl_new <= 0:
+        return '—'
+    if status_from_idx(idx, role) == 'OK':
+        return 'Conforme'
+    import math
+    def _range_txt(low_idx, high_idx, step=100):
+        p_min = math.ceil(ref_pl_new * (low_idx / 100.0) * vol / step) * step
+        p_max = math.floor(ref_pl_new * (high_idx / 100.0) * vol / step) * step
+        if p_min > p_max and step > 50:
+            p_min = math.ceil(ref_pl_new * (low_idx / 100.0) * vol / 50.0) * 50
+            p_max = math.floor(ref_pl_new * (high_idx / 100.0) * vol / 50.0) * 50
+        if p_min > p_max:
+            p_min = round(ref_pl_new * (low_idx / 100.0) * vol)
+            p_max = round(ref_pl_new * (high_idx / 100.0) * vol)
+        return f"{fmt(p_min)} Ar" if p_min == p_max else f"{fmt(p_min)}–{fmt(p_max)} Ar"
+
+    if role == 'Entry':
+        direction = '↑ Hausser' if idx < 101 else '↓ Baisser'
+        return f"{direction} à {_range_txt(101, 110)} (cible 101–110)"
+    if role == 'Frequency':
+        p_tgt = round(ref_pl_new * vol / 100.0) * 100
+        direction = '↑ Hausser' if idx < 100 else '↓ Baisser'
+        return f"{direction} à {fmt(p_tgt)} Ar (cible 100)"
+    if role == 'Upsize':
+        direction = '↑ Hausser' if idx < 90 else '↓ Baisser'
+        return f"{direction} à {_range_txt(90, 99)} (cible 90–99)"
+    if role == 'Upscale':
+        p_min = math.ceil(ref_pl_new * 1.11 * vol / 100.0) * 100
+        return f"↑ Hausser à ≥ {fmt(p_min)} Ar (cible ≥ 111)"
+    return '—'
+
+
 def fmt(v):
     if pd.isna(v): return '—'
     try:
@@ -797,6 +827,9 @@ def compute(df, cfg):
     d['role_simple'] = d['role'].apply(role_simple)
     d['statut'] = d.apply(lambda r: status_from_idx(r['idx_pl'], r['role_simple']), axis=1)
     d['statut_new'] = d.apply(lambda r: status_from_idx(r['idx_pl_prop'], r['role_simple']), axis=1)
+    d['recommandation_new'] = d.apply(
+        lambda r: recommandation_from_idx(r['idx_pl_prop'], r['role_simple'], r['vol'], ref_pl_new), axis=1
+    )
     d['type'] = 'STAR' if cfg['star_brands'] is None else d['marque'].apply(lambda m: 'STAR' if m in cfg['star_brands'] else 'Concurrent')
     return d
 
@@ -1249,6 +1282,7 @@ html = [
     '<th class="group-2026" colspan="3">OLD PVC</th>',
     '<th class="group-2027" colspan="3">NEW PVC</th>',
     '<th rowspan="2">Hausse</th>',
+    '<th class="left" rowspan="2">Recommandation (NEW PVC)</th>',
     '<th rowspan="2">PAP min</th>',
     '<th rowspan="2">PAP max</th>',
     '<th rowspan="2">Marge PDV/PAP max</th>',
@@ -1288,6 +1322,7 @@ for _, row in d.iterrows():
         f'<td class="nowrap">{fmt(row["prop_p_litre"])}</td>'
         f'<td class="{statut_new_cls} nowrap">{fmt(row["idx_pl_prop"])} ●</td>'
         f'<td class="nowrap" style="color:{hausse_color};">{hausse_txt}</td>'
+        f'<td class="left nowrap" style="color:{"#34D399" if row["recommandation_new"] == "Conforme" else "#FBBF24" if row["recommandation_new"] != "—" else "#9CB4AA"};font-size:0.78rem;">{"✓ Conforme" if row["recommandation_new"] == "Conforme" else row["recommandation_new"]}</td>'
         f'<td class="nowrap">{fmt(row["pap_min"])}</td>'
         f'<td class="nowrap">{pap_max_txt}</td>'
         f'<td class="muted nowrap">{marge_pap}</td>'
@@ -1913,7 +1948,7 @@ with tab5:
                     sku_pills = "".join(sku_pills_list) if sku_pills_list else '<span class="muted">—</span>'
 
                     split_tds = (
-                        f'<td class="star-red nowrap">{fmt(r_sku["Volume_STAR"])}</td>'
+                        f'<td class="mint nowrap">{fmt(r_sku["Volume_STAR"])}</td>'
                         f'<td class="conc nowrap">{fmt(r_sku["Volume_Conc"])}</td>'
                         if show_split_cols else ""
                     )
