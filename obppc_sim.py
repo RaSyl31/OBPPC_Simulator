@@ -661,30 +661,48 @@ def recommandation_from_idx(idx, role, vol, ref_pl_new):
     if status_from_idx(idx, role) == 'OK':
         return 'Conforme'
     import math
-    def _range_txt(low_idx, high_idx, step=100):
-        p_min = math.ceil(ref_pl_new * (low_idx / 100.0) * vol / step) * step
-        p_max = math.floor(ref_pl_new * (high_idx / 100.0) * vol / step) * step
-        if p_min > p_max and step > 50:
-            p_min = math.ceil(ref_pl_new * (low_idx / 100.0) * vol / 50.0) * 50
-            p_max = math.floor(ref_pl_new * (high_idx / 100.0) * vol / 50.0) * 50
-        if p_min > p_max:
-            p_min = round(ref_pl_new * (low_idx / 100.0) * vol)
-            p_max = round(ref_pl_new * (high_idx / 100.0) * vol)
-        return f"{fmt(p_min)} Ar" if p_min == p_max else f"{fmt(p_min)}–{fmt(p_max)} Ar"
+
+    def _idx_of(price):
+        return int(round((price / vol) / ref_pl_new * 100))
+
+    def _exact_range(low_idx, high_idx):
+        # Cherche d'abord les multiples de 100 Ar, puis 50 Ar, puis 1 Ar
+        # garantissant que round((P/vol)/ref_pl_new * 100) tombe exactement dans [low_idx, high_idx].
+        p_lo_raw = max(0, int(math.floor(ref_pl_new * ((low_idx - 0.5) / 100.0) * vol)))
+        p_hi_raw = int(math.ceil(ref_pl_new * ((high_idx + 0.5) / 100.0) * vol))
+        for step in (100, 50, 1):
+            start = int(math.ceil(p_lo_raw / step) * step)
+            end = int(math.floor(p_hi_raw / step) * step)
+            valid = [p for p in range(start, end + 1, step) if low_idx <= _idx_of(p) <= high_idx]
+            if valid:
+                p_min, p_max = valid[0], valid[-1]
+                return f"{fmt(p_min)} Ar" if p_min == p_max else f"{fmt(p_min)}–{fmt(p_max)} Ar"
+        p_exact = round(ref_pl_new * ((low_idx + high_idx) / 200.0) * vol)
+        return f"{fmt(p_exact)} Ar"
 
     if role == 'Entry':
         direction = '↑ Hausser' if idx < 101 else '↓ Baisser'
-        return f"{direction} à {_range_txt(101, 110)} (cible 101–110)"
+        return f"{direction} à {_exact_range(101, 110)} (cible 101–110 vs RÉF)"
     if role == 'Frequency':
-        p_tgt = round(ref_pl_new * vol / 100.0) * 100
         direction = '↑ Hausser' if idx < 100 else '↓ Baisser'
-        return f"{direction} à {fmt(p_tgt)} Ar (cible 100)"
+        p_exact = round(ref_pl_new * vol)
+        # Préfère un multiple de 100 Ar ou 50 Ar s'il donne exactement l'index 100 vs RÉF
+        for step in (100, 50):
+            cand = int(round(p_exact / step) * step)
+            if _idx_of(cand) == 100:
+                p_exact = cand
+                break
+        return f"{direction} à {fmt(p_exact)} Ar (cible 100 vs RÉF)"
     if role == 'Upsize':
         direction = '↑ Hausser' if idx < 90 else '↓ Baisser'
-        return f"{direction} à {_range_txt(90, 99)} (cible 90–99)"
+        return f"{direction} à {_exact_range(90, 99)} (cible 90–99 vs RÉF)"
     if role == 'Upscale':
-        p_min = math.ceil(ref_pl_new * 1.11 * vol / 100.0) * 100
-        return f"↑ Hausser à ≥ {fmt(p_min)} Ar (cible ≥ 111)"
+        p_start = int(math.floor(ref_pl_new * (110.5 / 100.0) * vol))
+        for step in (100, 50, 1):
+            cand = int(math.ceil(p_start / step) * step)
+            while _idx_of(cand) < 111:
+                cand += step
+            return f"↑ Hausser à ≥ {fmt(cand)} Ar (cible ≥ 111 vs RÉF)"
     return '—'
 
 
