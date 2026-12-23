@@ -317,6 +317,26 @@ st.markdown(
             vertical-align: middle;
         }
 
+        @keyframes refFingerBounce {
+            0%, 100% {
+                transform: translateX(0px);
+            }
+            50% {
+                transform: translateX(6px);
+            }
+        }
+
+        .ref-finger {
+            display: inline-block;
+            font-size: 1.05rem;
+            line-height: 1;
+            margin-right: 6px;
+            vertical-align: middle;
+            animation: refFingerBounce 0.85s ease-in-out infinite;
+            filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.75));
+            will-change: transform;
+        }
+
         .obppc tr:hover td,
         .tarif-table tr:hover td {
             background-color: #162D2E !important;
@@ -810,7 +830,7 @@ def _find_intersections(x_vals, y1, y2):
     return crossings
 
 
-def compute(df, cfg):
+def compute(df, cfg, df_ref_source=None):
     d = df.copy()
     d['pvc'] = d['prop_pvf']
     vol_safe = d['vol'].replace(0, pd.NA)
@@ -819,11 +839,27 @@ def compute(df, cfg):
     d['prop_p_litre'] = d['prop_pvf'] / vol_safe
     ref_pvf = cfg['ref_pvf']
     ref_pl = cfg['ref_pl']
-    # Référence P/L NEW PVC : basée sur le nouveau prix du SKU de référence (dynamique si édité)
     ref_pl_new = cfg.get('ref_pl_new', ref_pl)
+
+    # Cherche le SKU de référence actif (d'abord dans df affiché/édité, sinon dans la source complète de la catégorie)
     ref_match = d[(d['marque'] == cfg.get('ref_marque')) & (d['format'] == cfg.get('ref_format'))]
-    if not ref_match.empty:
+    if ref_match.empty and df_ref_source is not None:
+        src_match = df_ref_source[(df_ref_source['marque'] == cfg.get('ref_marque')) & (df_ref_source['format'] == cfg.get('ref_format'))]
+        if not src_match.empty:
+            r0 = src_match.iloc[0]
+            v0 = float(r0['vol']) if r0['vol'] else 0.0
+            if v0 > 0:
+                ref_pvf = float(r0['pvf']) if pd.notna(r0['pvf']) and float(r0['pvf']) > 0 else ref_pvf
+                ref_pl = float(r0['pvf']) / v0 if pd.notna(r0['pvf']) and float(r0['pvf']) > 0 else ref_pl
+                ref_pl_new = float(r0['prop_pvf']) / v0 if pd.notna(r0['prop_pvf']) and float(r0['prop_pvf']) > 0 else ref_pl_new
+    elif not ref_match.empty:
+        ref_val_pvf = pd.to_numeric(ref_match.iloc[0]['pvf'], errors='coerce')
+        ref_val_pl = pd.to_numeric(ref_match.iloc[0]['p_litre'], errors='coerce')
         ref_val_new = pd.to_numeric(ref_match.iloc[0]['prop_p_litre'], errors='coerce')
+        if pd.notna(ref_val_pvf) and ref_val_pvf > 0:
+            ref_pvf = float(ref_val_pvf)
+        if pd.notna(ref_val_pl) and ref_val_pl > 0:
+            ref_pl = float(ref_val_pl)
         if pd.notna(ref_val_new) and ref_val_new > 0:
             ref_pl_new = float(ref_val_new)
     d['idx_pvf'] = (d['pvf'] / ref_pvf * 100).round(0).astype('Int64')
@@ -1088,17 +1124,36 @@ with st.sidebar:
     st.caption("Occasion · Brand · Package · Price · Channel")
     st.markdown("---")
     cat_key = st.selectbox("Catégorie", options=list(CATEGORIES.keys()), format_func=lambda k: CATEGORIES[k]['label'])
-    cfg = CATEGORIES[cat_key]
+    cfg = dict(CATEGORIES[cat_key])
     df_raw = pd.DataFrame(cfg['data'])
     df_raw['role'] = df_raw.apply(
         lambda r: st.session_state.role_overrides.get((r['marque'], r['format']), r['role']), axis=1
     )
+
+    # Sélection dynamique du SKU de référence (Index 100)
+    ref_options = [f"{r['marque']} — {r['format']}" for _, r in df_raw.iterrows()]
+    ref_lookup = {f"{r['marque']} — {r['format']}": (r['marque'], r['format']) for _, r in df_raw.iterrows()}
+    default_ref_opt = f"{cfg['ref_marque']} — {cfg['ref_format']}"
+    default_ref_idx = ref_options.index(default_ref_opt) if default_ref_opt in ref_options else 0
+    selected_ref_opt = st.selectbox(
+        "SKU de référence (Index 100)",
+        options=ref_options,
+        index=default_ref_idx,
+        key=f"ref_sku_select_{cat_key}",
+        help="Tous les Index P/L (OLD & NEW) et les recommandations sont recalculés par rapport à ce SKU.",
+    )
+    sel_ref_marque, sel_ref_format = ref_lookup[selected_ref_opt]
+    cfg['ref_marque'] = sel_ref_marque
+    cfg['ref_format'] = sel_ref_format
+    cfg['ref_label_pvf'] = sel_ref_format
+    cfg['ref_label_pl'] = sel_ref_format
+
     marques = st.multiselect("Marques", options=sorted(df_raw['marque'].unique()), default=sorted(df_raw['marque'].unique()))
     roles = st.multiselect("Rôles OBPPC", options=list(df_raw['role'].unique()), default=list(df_raw['role'].unique()))
     st.markdown("---")
     if st.button("Réinitialiser", width="stretch"):
         for k in list(st.session_state.keys()):
-            if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor')) or k in (
+            if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor', 'ref_sku_select_')) or k in (
                 'commentaires', 'pap_max_data', 'role_overrides', 'ca_cumul_dir_select_v2', 'sku_price_search',
                 'vol_filter_source', 'show_conc_curve',
             ):
@@ -1265,7 +1320,7 @@ with st.expander("✏️ Éditer les prix", expanded=False):
         lambda r: st.session_state.role_overrides.get((r['marque'], r['format']), r['role']), axis=1
     )
 
-d = compute(edited, cfg)
+d = compute(edited, cfg, df_ref_source=df_raw)
 d['pap_min'] = d['pvc']
 d['pap_max'] = d.apply(lambda r: st.session_state.pap_max_data.get((r['marque'], r['format']), 0), axis=1)
 d['marge_pdv_pap_max'] = d['pap_max'] - d['pvc']
@@ -1345,10 +1400,11 @@ for _, row in d.iterrows():
     marge_pap = safe_pct(row['marge_pdv_pap_max_pct']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
     is_ref_row = (row["marque"] == cfg.get("ref_marque") and row["format"] == cfg.get("ref_format"))
     tr_open = '<tr class="ref-row">' if is_ref_row else '<tr>'
+    ref_finger = '<span class="ref-finger" title="SKU de référence (Index 100)">👉</span>' if is_ref_row else ''
     ref_badge = '<span class="ref-badge">RÉF</span>' if is_ref_row else ''
     html.append(
         f'{tr_open}'
-        f'<td class="left bold nowrap">{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td>'
+        f'<td class="left bold nowrap">{ref_finger}{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td>'
         f'<td class="left nowrap"><span class="role-dot" style="background:{color};"></span>{row["role"]}</td>'
         f'<td class="left nowrap">{row["format"]}</td>'
         f'<td class="center nowrap">{row["vol"]:.2f}</td>'
@@ -1393,10 +1449,11 @@ with tab1:
             hp_txt = f"+{hp_txt}"
         is_ref_row = (row["marque"] == cfg.get("ref_marque") and row["format"] == cfg.get("ref_format"))
         tr_open = '<tr class="ref-row">' if is_ref_row else '<tr>'
+        ref_finger = '<span class="ref-finger" title="SKU de référence (Index 100)">👉</span>' if is_ref_row else ''
         ref_badge = '<span class="ref-badge">RÉF</span>' if is_ref_row else ''
         html.append(
             f'{tr_open}'
-            f'<td class="left bold nowrap">{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td>'
+            f'<td class="left bold nowrap">{ref_finger}{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td>'
             f'<td class="left nowrap">{row["format"]}</td><td>{fmt(row["pvf"])}</td><td>{fmt(row["p_litre"])}</td>'
             f'<td class="muted">{fmt(row["idx_pvf"])}</td><td class="{statut_old_cls}">{fmt(row["idx_pl"])}</td>'
             f'<td>{fmt(row["prop_pvf"])}</td><td>{fmt(row["prop_p_litre"])}</td>'
@@ -1430,8 +1487,9 @@ with tab2:
         marge_pap = safe_pct(row['marge_pdv_pap_max_pct']) if row['pap_max'] > 0 else '<span class="muted">—</span>'
         is_ref_row = (row["marque"] == cfg.get("ref_marque") and row["format"] == cfg.get("ref_format"))
         tr_open = '<tr class="ref-row">' if is_ref_row else '<tr>'
+        ref_finger = '<span class="ref-finger" title="SKU de référence (Index 100)">👉</span>' if is_ref_row else ''
         ref_badge = '<span class="ref-badge">RÉF</span>' if is_ref_row else ''
-        html.append(f'{tr_open}<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva"])}</td><td>{fmt(row["pv_ds"])}</td><td>{fmt(row["marge_ds"])}</td><td class="muted">{safe_pct(row["marge_ds_pct"])}</td><td>{fmt(row["pvf"])}</td><td>{fmt(row["pap_min"])}</td><td>{pap_max_txt}</td><td class="muted">{marge_pap}</td></tr>')
+        html.append(f'{tr_open}<td class="left bold">{ref_finger}{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva"])}</td><td>{fmt(row["pv_ds"])}</td><td>{fmt(row["marge_ds"])}</td><td class="muted">{safe_pct(row["marge_ds_pct"])}</td><td>{fmt(row["pvf"])}</td><td>{fmt(row["pap_min"])}</td><td>{pap_max_txt}</td><td class="muted">{marge_pap}</td></tr>')
     html.append('</tbody></table></div>')
     st.markdown(''.join(html), unsafe_allow_html=True)
 
@@ -1440,8 +1498,9 @@ with tab3:
     for _, row in d.iterrows():
         is_ref_row = (row["marque"] == cfg.get("ref_marque") and row["format"] == cfg.get("ref_format"))
         tr_open = '<tr class="ref-row">' if is_ref_row else '<tr>'
+        ref_finger = '<span class="ref-finger" title="SKU de référence (Index 100)">👉</span>' if is_ref_row else ''
         ref_badge = '<span class="ref-badge">RÉF</span>' if is_ref_row else ''
-        html.append(f'{tr_open}<td class="left bold">{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva_2027"])}</td><td>{fmt(row["pv_ds_2027"])}</td><td>{fmt(row["marge_ds_2027"])}</td><td class="muted">{safe_pct(row["marge_ds_2027_pct"])}</td><td>{fmt(row["pvc_2027"])}</td><td>{fmt(row["marge_pdv_2027"])}</td><td class="muted">{safe_pct(row["marge_pdv_2027_pct"])}</td></tr>')
+        html.append(f'{tr_open}<td class="left bold">{ref_finger}{brand_name_html(row["marque"], cfg["star_brands"])}{ref_badge}</td><td class="left">{row["format"]}</td><td>{fmt(row["pva_2027"])}</td><td>{fmt(row["pv_ds_2027"])}</td><td>{fmt(row["marge_ds_2027"])}</td><td class="muted">{safe_pct(row["marge_ds_2027_pct"])}</td><td>{fmt(row["pvc_2027"])}</td><td>{fmt(row["marge_pdv_2027"])}</td><td class="muted">{safe_pct(row["marge_pdv_2027_pct"])}</td></tr>')
     html.append('</tbody></table></div>')
     st.markdown(''.join(html), unsafe_allow_html=True)
 
