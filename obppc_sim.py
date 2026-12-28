@@ -539,6 +539,7 @@ BRAND_LOGOS = {
     'Monster': {'color': '#166534', 'init': 'M'}, 'FOSA': {'color': '#b91c1c', 'init': 'F'},
     'XXL': {'color': '#7c2d12', 'init': 'X'}, 'DYNAMIC': {'color': '#a21caf', 'init': 'D'},
     'BOOST VITALITY': {'color': '#ca8a04', 'init': 'B'},
+    'Booster': {'color': '#f59e0b', 'init': 'Bo'},
     'Racines': {'color': '#0f766e', 'init': 'R'},
 }
 
@@ -769,10 +770,10 @@ DATA_ENERGY = [
 ]
 
 DATA_SKU_INFO = [
-    {'sku': 'Beaufort 33CL VER', 'marque': 'Beaufort', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, GMS'},
+    {'sku': 'Beaufort 33CL VER', 'marque': 'Beaufort', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, GMS'},
     {'sku': 'Beaufort 33 CL CAN', 'marque': 'Beaufort', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, GMS, Station service'},
-    {'sku': 'Booster Appel-Mix 50CL VER', 'marque': 'BOOST VITALITY', 'segment': 'ENERGY', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
-    {'sku': 'Booster Tornado 50CL VER VER', 'marque': 'BOOST VITALITY', 'segment': 'ENERGY', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'Booster Appel-Mix 50CL VER', 'marque': 'Booster', 'segment': 'Alcomix', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'Booster Tornado 50CL VER VER', 'marque': 'Booster', 'segment': 'Alcomix', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
     {'sku': 'Caprice Ananas 100 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS'},
     {'sku': 'Caprice Ananas 150 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Station service'},
     {'sku': 'Caprice Ananas 30 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
@@ -838,8 +839,6 @@ DATA_SKU_INFO = [
     {'sku': 'Caprice Citron 30 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
     {'sku': 'Caprice Citron 50 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
     {'sku': 'Caprice Bonbon Anglais 33 cl CAN', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
-    {'sku': 'Gold Amigo 33cl VER', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte'},
-    {'sku': 'THB Pilsener 33 cl CAN', 'marque': 'THB', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
 ]
 
 CATEGORIES = {
@@ -1350,6 +1349,8 @@ if 'commentaires' not in st.session_state:
     st.session_state.commentaires = {}
 if 'role_overrides' not in st.session_state:
     st.session_state.role_overrides = {}
+if 'channel_overrides' not in st.session_state:
+    st.session_state.channel_overrides = {}
 
 # =============================================================================
 # SIDEBAR
@@ -1388,8 +1389,8 @@ with st.sidebar:
     st.markdown("---")
     if st.button("Réinitialiser", width="stretch"):
         for k in list(st.session_state.keys()):
-            if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor', 'ref_sku_select_')) or k in (
-                'commentaires', 'pap_max_data', 'role_overrides', 'ca_cumul_dir_select_v2', 'sku_price_search',
+            if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor', 'ref_sku_select_', 'channel_info_editor')) or k in (
+                'commentaires', 'pap_max_data', 'role_overrides', 'channel_overrides', 'ca_cumul_dir_select_v2', 'sku_price_search',
                 'vol_filter_source', 'show_conc_curve',
             ):
                 del st.session_state[k]
@@ -2345,7 +2346,7 @@ with tab5:
 with tab6:
     st.markdown("##### 📋 Informations SKU — Occasion, Positionnement & Channel")
     st.caption(
-        "Données issues du fichier **Occasion & Channel (1).xlsx** (71 SKU STAR). "
+        "Données issues du fichier **Occasion & Channel (1).xlsx** (69 SKU STAR). "
         "Les photos bouteilles/canettes de chaque article sont chargées directement depuis la racine de votre dépôt GitHub (zoom au survol)."
     )
 
@@ -2362,7 +2363,7 @@ with tab6:
         if "THB FRESH" in su or "FRESH 33 CL CAN" in su or "BOTA FRESH" in su: return "Fresh"
         if "THB" in su: return "THB"
         if "QUEEN" in su: return "Queen"
-        if "BOOSTER" in su: return "BOOST VITALITY"
+        if "BOOSTER" in su: return "Booster"
         if "RACINES" in su: return "Racines"
         if "CAPRICE" in su: return "CAPRICE"
         if "WORLD COLA" in su or "WOCO" in su: return "WOCO"
@@ -2379,7 +2380,8 @@ with tab6:
         if marque_txt in ("Beaufort", "Gold", "THB", "Queen", "Fresh", "Racines"): return "BI"
         if marque_txt in ("CAPRICE", "WOCO", "TONIC"): return "BG"
         if marque_txt in ("Cristal", "Cristalline", "Eau vive"): return "EAUX"
-        if marque_txt in ("XXL", "FOSA") or "BOOSTER" in su: return "ENERGY"
+        if marque_txt == "Booster" or "BOOSTER" in su: return "Alcomix"
+        if marque_txt in ("XXL", "FOSA"): return "ENERGY"
         return "BI"
 
     if sku_info_upload is not None:
@@ -2409,6 +2411,9 @@ with tab6:
     else:
         df_info_base = pd.DataFrame(DATA_SKU_INFO)
 
+    df_info_base["channel"] = df_info_base.apply(
+        lambda r: st.session_state.channel_overrides.get(r["sku"], r["channel"]), axis=1
+    )
     df_info_base["emballage"] = df_info_base["sku"].apply(lambda s: _detect_emballage(s) or "—")
     all_channels = sorted({
         c.strip()
@@ -2541,6 +2546,66 @@ with tab6:
             )
         info_html.append('</tbody></table></div>')
         st.markdown("".join(info_html), unsafe_allow_html=True)
+
+        with st.expander("✏️ Modifier les channels (séparés par des virgules)", expanded=False):
+            ch_edit_df = df_info_f[["marque", "sku", "segment", "occasion", "positionnement", "channel"]].rename(
+                columns={
+                    "marque": "Marque",
+                    "sku": "SKU",
+                    "segment": "Segment",
+                    "occasion": "Occasion",
+                    "positionnement": "Positionnement",
+                    "channel": "Channel",
+                }
+            ).reset_index(drop=True)
+            ch_edited = st.data_editor(
+                ch_edit_df,
+                column_config={
+                    "Marque": st.column_config.TextColumn("Marque", disabled=True, width=120),
+                    "SKU": st.column_config.TextColumn("SKU", disabled=True, width=230),
+                    "Segment": st.column_config.TextColumn("Segment", disabled=True, width=90),
+                    "Occasion": st.column_config.TextColumn("Occasion", disabled=True, width=200),
+                    "Positionnement": st.column_config.TextColumn("Positionnement", disabled=True, width=110),
+                    "Channel": st.column_config.TextColumn("Channel (séparés par ,)", width=360),
+                },
+                hide_index=True,
+                width="stretch",
+                num_rows="fixed",
+                height=min(480, 80 + 36 * len(ch_edit_df)),
+                key="channel_info_editor",
+            )
+            _ch_changed = False
+            for _, r_ce in ch_edited.iterrows():
+                _sku_k = str(r_ce["SKU"])
+                _new_ch = str(r_ce["Channel"] or "").strip()
+                _old_ch = str(ch_edit_df.loc[ch_edit_df["SKU"] == _sku_k, "Channel"].iloc[0] or "").strip()
+                if _new_ch != _old_ch:
+                    st.session_state.channel_overrides[_sku_k] = _new_ch
+                    _ch_changed = True
+            if _ch_changed:
+                st.rerun()
+
+            buf_info = io.BytesIO()
+            export_info_df = df_info_base[["sku", "marque", "segment", "occasion", "positionnement", "channel"]].rename(
+                columns={
+                    "sku": "SKU",
+                    "marque": "Marque",
+                    "segment": "Segment",
+                    "occasion": "Occasion",
+                    "positionnement": "Positionnement",
+                    "channel": "Channel",
+                }
+            )
+            with pd.ExcelWriter(buf_info, engine="openpyxl") as writer:
+                export_info_df.to_excel(writer, sheet_name="Feuil1", index=False)
+            st.download_button(
+                "📥 Exporter Infos SKU modifiées (Excel)",
+                data=buf_info.getvalue(),
+                file_name="Occasion_Channel_Mis_A_Jour.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key="download_sku_info_xlsx",
+                width="stretch",
+            )
 
 
 # =============================================================================
