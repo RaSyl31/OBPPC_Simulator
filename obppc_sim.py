@@ -1817,7 +1817,18 @@ with tab3:
     st.markdown(''.join(html), unsafe_allow_html=True)
 
 with tab4:
-    brands_in_cat = sorted(df['marque'].unique())
+    _pos_rank_map = {'premium': 0, 'mainstream': 1, 'access': 2}
+    _brand_pos_rank = {}
+    for _rec in DATA_SKU_INFO:
+        _b_name = _rec['marque']
+        _p_val = str(st.session_state.pos_overrides.get(_rec['sku'], _rec.get('positionnement', ''))).lower().strip()
+        _rk = _pos_rank_map.get(_p_val, 1)
+        if _b_name not in _brand_pos_rank or _rk < _brand_pos_rank[_b_name]:
+            _brand_pos_rank[_b_name] = _rk
+    brands_in_cat = sorted(
+        df['marque'].unique(),
+        key=lambda b: (_brand_pos_rank.get(b, 1), b),
+    )
     def _emb_of(fmt_str):
         f = str(fmt_str).upper()
         if 'FUT' in f: return 'FUT'
@@ -2515,6 +2526,34 @@ with tab6:
     )
     df_info_base["emballage"] = df_info_base["sku"].apply(lambda s: _detect_emballage(s) or "—")
 
+    # Lookup Prix (NEW PVC) : d'abord depuis le catalogue complet, puis surchargé par les prix édités en live
+    _cat_df_pvc = _build_catalog_lookup()
+    _live_pvc_by_key = {}
+    for _, _rc in _cat_df_pvc.iterrows():
+        _live_pvc_by_key[(_normalize(_rc["Marque"]), round(float(_rc["Vol"]), 2), _rc["Emb"])] = float(_rc["PVC"])
+        _live_pvc_by_key[(_normalize(_rc["Format"]), 0.0, None)] = float(_rc["PVC"])
+    for _, _rd in d.iterrows():
+        _emb_d = _detect_emballage(str(_rd["format"]))
+        _live_pvc_by_key[(_normalize(_rd["marque"]), round(float(_rd["vol"]), 2), _emb_d)] = float(_rd["prop_pvf"])
+        _live_pvc_by_key[(_normalize(_rd["format"]), 0.0, None)] = float(_rd["prop_pvf"])
+
+    def _lookup_new_pvc(sku_txt, marque_txt):
+        exact = _live_pvc_by_key.get((_normalize(sku_txt), 0.0, None))
+        if exact is not None:
+            return exact
+        v_s = _extract_volume_l(sku_txt)
+        e_s = _detect_emballage(sku_txt)
+        if v_s is not None:
+            val = _live_pvc_by_key.get((_normalize(marque_txt), round(float(v_s), 2), e_s))
+            if val is not None:
+                return val
+            for (m_k, v_k, e_k), p_val in _live_pvc_by_key.items():
+                if m_k == _normalize(marque_txt) and v_k > 0 and abs(v_k - float(v_s)) < 0.03 and (e_k == e_s or e_s is None):
+                    return p_val
+        return np.nan
+
+    df_info_base["new_pvc"] = df_info_base.apply(lambda r: _lookup_new_pvc(r["sku"], r["marque"]), axis=1)
+
     all_channels = sorted({
         c.strip()
         for ch_str in df_info_base["channel"].dropna()
@@ -2683,6 +2722,7 @@ with tab6:
             '<th class="left">SKU</th>',
             '<th>Segment</th>',
             '<th>Emballage</th>',
+            '<th class="right">Prix (NEW PVC)</th>',
             '<th>Positionnement</th>',
             '<th class="left">Occasion</th>',
             '<th class="left">Channel</th>',
@@ -2715,6 +2755,8 @@ with tab6:
             ch_list = [x.strip() for x in str(r_i["channel"]).split(",") if x.strip()]
             ch_pills = "".join(f'<span class="ch-pill">{html_escape(ch)}</span>' for ch in ch_list) if ch_list else '<span class="muted">—</span>'
 
+            pvc_val_i = r_i['new_pvc']
+            pvc_cell_txt = f'{fmt(pvc_val_i)} Ar' if pd.notna(pvc_val_i) else '<span class="muted">—</span>'
             info_html.append(
                 '<tr>'
                 f'<td class="center nowrap">{sku_img_html(r_i["sku"], r_i["marque"])}</td>'
@@ -2722,6 +2764,7 @@ with tab6:
                 f'<td class="left nowrap">{html_escape(r_i["sku"])}</td>'
                 f'<td class="center nowrap muted">{html_escape(r_i["segment"])}</td>'
                 f'<td class="center nowrap muted">{html_escape(r_i["emballage"])}</td>'
+                f'<td class="bold nowrap">{pvc_cell_txt}</td>'
                 f'<td class="center nowrap"><span class="pos-badge {pos_cls}">{html_escape(pos_val)}</span></td>'
                 f'<td class="left nowrap"><span class="occ-badge {occ_cls}">{html_escape(occ_val)}</span></td>'
                 f'<td class="left" style="white-space:normal;min-width:260px;">{ch_pills}</td>'
