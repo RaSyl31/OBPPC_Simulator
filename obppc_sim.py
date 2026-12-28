@@ -501,6 +501,38 @@ st.markdown(
         .tarif-table .same-price { color: #E8F0ED; font-weight: 600; font-size: 0.82rem; }
         .tarif-table .empty { color: #2D4040; }
 
+        .tarif-cell-wrap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .tarif-sku-img {
+            height: 52px;
+            width: auto;
+            max-width: 36px;
+            object-fit: contain;
+            background: transparent;
+            border: none;
+            padding: 0;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+            transition: transform 0.18s ease;
+        }
+
+        .tarif-sku-img:hover {
+            transform: scale(1.75);
+            z-index: 20;
+            position: relative;
+        }
+
+        .tarif-price-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            line-height: 1.25;
+        }
+
         .stDownloadButton > button {
             background-color: #173432 !important;
             color: var(--accent-mint) !important;
@@ -686,6 +718,46 @@ def sku_img_html(sku_name: str, marque: str = ""):
     if b64:
         return f'<img class="sku-thumb" src="data:image/{mime};base64,{b64}" alt="{html_escape(sku_name)}" title="{html_escape(sku_name)}" />'
     return '<span class="muted" style="font-size:0.75rem;" title="Image article absente">—</span>'
+
+
+def _tarif_sku_img_html(marque: str, format_str: str, vol: float, emb: str):
+    # 1. Correspondance exacte (BI, EAUX)
+    b64, mime = _load_sku_img_b64(format_str)
+    if b64:
+        return f'<img class="tarif-sku-img" src="data:image/{mime};base64,{b64}" alt="{html_escape(format_str)}" title="{html_escape(format_str)}" />'
+    # 2. Correspondance souple (BG, ENERGY : ex. WOCO + PET 35 -> World Cola 35cl PET)
+    brand_aliases = {
+        'WOCO': ['WORLD COLA', 'WOCO'],
+        'CAPRICE': ['CAPRICE ORANGE', 'CAPRICE BONBON ANGLAIS', 'CAPRICE GRENADINE', 'CAPRICE CITRON', 'CAPRICE ANANAS', 'CAPRICE'],
+        'TONIC': ['TONIC'],
+        'XXL': ['XXL'],
+        'FOSA': ['FOSA'],
+        'FRESH': ['THB FRESH', 'FRESH'],
+        'THB': ['THB PILSENER', 'THB'],
+        'GOLD': ['GOLD BLONDE', 'GOLD BLANCHE', 'GOLD 8', 'GOLD'],
+        'BEAUFORT': ['BEAUFORT'],
+        'QUEEN': ['QUEEN'],
+        'CRISTAL': ['CRISTAL'],
+        'CRISTALLINE': ['CRISTALLINE'],
+        'EAU VIVE': ['EAU VIVE'],
+    }
+    aliases = brand_aliases.get(str(marque).upper().strip(), [str(marque).upper().strip()])
+    emb_target = 'VERRE' if emb in ('VER', 'VC', 'VERRE') else emb
+    for alias in aliases:
+        alias_norm = _normalize(alias)
+        for sku_k in SKU_IMAGE_FILES:
+            sku_norm = _normalize(sku_k)
+            if alias_norm not in sku_norm:
+                continue
+            v_k = _extract_volume_l(sku_k)
+            if v_k is None or abs(v_k - float(vol)) > 0.03:
+                continue
+            emb_k = _detect_emballage(sku_k)
+            if emb_k == emb_target:
+                b64, mime = _load_sku_img_b64(sku_k)
+                if b64:
+                    return f'<img class="tarif-sku-img" src="data:image/{mime};base64,{b64}" alt="{html_escape(sku_k)}" title="{html_escape(sku_k)}" />'
+    return ''
 
 
 # =============================================================================
@@ -1140,7 +1212,7 @@ def _build_catalog_lookup():
 
 def _build_brand_patterns():
     patterns = [
-        ('BOOST VITALITY', 'BOOST VITALITY'), ('BOOSTER', 'BOOST VITALITY'), ('BOOST', 'BOOST VITALITY'),
+        ('BOOST VITALITY', 'BOOST VITALITY'), ('BOOSTER', 'Booster'), ('BOOST', 'BOOST VITALITY'),
         ('WORLD COLA', 'WOCO'), ('WOCO', 'WOCO'), ('COCA COLA', 'COCA'), ('COCA', 'COCA'),
         ('THB FRESH', 'Fresh'), ('FRESH', 'Fresh'), ('CRISTALLINE', 'Cristalline'), ('CRISTAL', 'Cristal'),
         ('RANO VISY', 'RANOVISY'), ('RANOVISY', 'RANOVISY'), ('VISY GASY', 'VISY GASY'),
@@ -1351,6 +1423,10 @@ if 'role_overrides' not in st.session_state:
     st.session_state.role_overrides = {}
 if 'channel_overrides' not in st.session_state:
     st.session_state.channel_overrides = {}
+if 'pos_overrides' not in st.session_state:
+    st.session_state.pos_overrides = {}
+if 'occ_overrides' not in st.session_state:
+    st.session_state.occ_overrides = {}
 
 # =============================================================================
 # SIDEBAR
@@ -1390,7 +1466,7 @@ with st.sidebar:
     if st.button("Réinitialiser", width="stretch"):
         for k in list(st.session_state.keys()):
             if k.startswith(('prop_editor', 'pap_editor', 'comment_editor', 'prix_index_editor', 'ref_sku_select_', 'channel_info_editor')) or k in (
-                'commentaires', 'pap_max_data', 'role_overrides', 'channel_overrides', 'ca_cumul_dir_select_v2', 'sku_price_search',
+                'commentaires', 'pap_max_data', 'role_overrides', 'channel_overrides', 'pos_overrides', 'occ_overrides', 'ca_cumul_dir_select_v2', 'sku_price_search',
                 'vol_filter_source', 'show_conc_curve',
             ):
                 del st.session_state[k]
@@ -1766,9 +1842,20 @@ with tab4:
             if match.empty:
                 cell = '<span class="empty">—</span>'
             else:
-                pvf, prop_pvf = int(match.iloc[0]['pvf']), int(match.iloc[0]['prop_pvf'])
+                m_row = match.iloc[0]
+                pvf, prop_pvf = int(m_row['pvf']), int(m_row['prop_pvf'])
                 pvf_txt, prop_txt = f"{pvf:,}".replace(',', ' '), f"{prop_pvf:,}".replace(',', ' ')
-                cell = f'<div class="same-price">{pvf_txt}</div>' if pvf == prop_pvf else f'<div class="old-price">{pvf_txt}</div><div class="new-price">{prop_txt}</div>'
+                price_inner = (
+                    f'<div class="same-price">{pvf_txt}</div>'
+                    if pvf == prop_pvf
+                    else f'<div class="old-price">{pvf_txt}</div><div class="new-price">{prop_txt}</div>'
+                )
+                img_tag = _tarif_sku_img_html(brand, str(m_row['format']), float(m_row['vol']), emb)
+                cell = (
+                    f'<div class="tarif-cell-wrap">{img_tag}<div class="tarif-price-stack">{price_inner}</div></div>'
+                    if img_tag
+                    else price_inner
+                )
             html.append(f'<td class="price-cell">{cell}</td>')
         html.append('</tr>')
     html.append('</tbody></table></div>')
@@ -2377,10 +2464,10 @@ with tab6:
 
     def _infer_seg_info(marque_txt, sku_txt):
         su = str(sku_txt).upper()
+        if marque_txt == "Booster" or "BOOSTER" in su: return "Alcomix"
         if marque_txt in ("Beaufort", "Gold", "THB", "Queen", "Fresh", "Racines"): return "BI"
         if marque_txt in ("CAPRICE", "WOCO", "TONIC"): return "BG"
         if marque_txt in ("Cristal", "Cristalline", "Eau vive"): return "EAUX"
-        if marque_txt == "Booster" or "BOOSTER" in su: return "Alcomix"
         if marque_txt in ("XXL", "FOSA"): return "ENERGY"
         return "BI"
 
@@ -2411,10 +2498,23 @@ with tab6:
     else:
         df_info_base = pd.DataFrame(DATA_SKU_INFO)
 
+    # Garantit Marque = Booster et Segment = Alcomix pour tous les BOOSTER
+    _is_booster = df_info_base["sku"].str.upper().str.contains("BOOSTER", na=False)
+    df_info_base.loc[_is_booster, "marque"] = "Booster"
+    df_info_base.loc[_is_booster, "segment"] = "Alcomix"
+
+    # Application des modifications utilisateur (session_state)
+    df_info_base["positionnement"] = df_info_base.apply(
+        lambda r: st.session_state.pos_overrides.get(r["sku"], r["positionnement"]), axis=1
+    )
+    df_info_base["occasion"] = df_info_base.apply(
+        lambda r: st.session_state.occ_overrides.get(r["sku"], r["occasion"]), axis=1
+    )
     df_info_base["channel"] = df_info_base.apply(
         lambda r: st.session_state.channel_overrides.get(r["sku"], r["channel"]), axis=1
     )
     df_info_base["emballage"] = df_info_base["sku"].apply(lambda s: _detect_emballage(s) or "—")
+
     all_channels = sorted({
         c.strip()
         for ch_str in df_info_base["channel"].dropna()
@@ -2450,7 +2550,7 @@ with tab6:
     )
     info_search = fi5.text_input(
         "Rechercher un SKU",
-        placeholder="Ex. THB, Caprice, PET...",
+        placeholder="Ex. THB, Booster, PET...",
         key="info_search_sku",
     ).strip().lower()
 
@@ -2469,22 +2569,105 @@ with tab6:
         df_info_f = df_info_f[
             df_info_f["sku"].str.lower().str.contains(info_search, na=False)
             | df_info_f["marque"].str.lower().str.contains(info_search, na=False)
+            | df_info_f["segment"].str.lower().str.contains(info_search, na=False)
             | df_info_f["positionnement"].str.lower().str.contains(info_search, na=False)
             | df_info_f["channel"].str.lower().str.contains(info_search, na=False)
         ]
 
+    # Éditeur placé AVANT le grand tableau (3 dernières colonnes modifiables)
+    pos_options = ["Premium", "Mainstream", "Access"]
+    occ_options = [
+        "SS (Single serve)",
+        "CU (Convivial Units)",
+        "IC (Individual/Immediat Consumption)",
+        "FC (Family/Future Consumption)",
+    ]
+    with st.expander("✏️ Modifier Positionnement, Occasion & Channel", expanded=False):
+        edit_df_info = df_info_f[["marque", "sku", "segment", "positionnement", "occasion", "channel"]].rename(
+            columns={
+                "marque": "Marque",
+                "sku": "SKU",
+                "segment": "Segment",
+                "positionnement": "Positionnement",
+                "occasion": "Occasion",
+                "channel": "Channel",
+            }
+        ).reset_index(drop=True)
+        # Inclut d'éventuelles valeurs existantes hors liste standard
+        for pv in edit_df_info["Positionnement"].dropna().unique():
+            if pv not in pos_options and str(pv).strip():
+                pos_options.append(str(pv))
+        for ov in edit_df_info["Occasion"].dropna().unique():
+            if ov not in occ_options and str(ov).strip():
+                occ_options.append(str(ov))
+
+        edited_info = st.data_editor(
+            edit_df_info,
+            column_config={
+                "Marque": st.column_config.TextColumn("Marque", disabled=True, width=120),
+                "SKU": st.column_config.TextColumn("SKU", disabled=True, width=230),
+                "Segment": st.column_config.TextColumn("Segment", disabled=True, width=95),
+                "Positionnement": st.column_config.SelectboxColumn("Positionnement", options=pos_options, required=True, width=140),
+                "Occasion": st.column_config.SelectboxColumn("Occasion", options=occ_options, required=True, width=240),
+                "Channel": st.column_config.TextColumn("Channel (séparés par ,)", width=340),
+            },
+            hide_index=True,
+            width="stretch",
+            num_rows="fixed",
+            height=min(480, 80 + 36 * len(edit_df_info)),
+            key="channel_info_editor",
+        )
+        _info_changed = False
+        for _, r_ce in edited_info.iterrows():
+            _sku_k = str(r_ce["SKU"])
+            _row_orig = edit_df_info.loc[edit_df_info["SKU"] == _sku_k].iloc[0]
+            _new_pos = str(r_ce["Positionnement"] or "").strip()
+            _new_occ = str(r_ce["Occasion"] or "").strip()
+            _new_ch = str(r_ce["Channel"] or "").strip()
+            if _new_pos != str(_row_orig["Positionnement"] or "").strip():
+                st.session_state.pos_overrides[_sku_k] = _new_pos
+                _info_changed = True
+            if _new_occ != str(_row_orig["Occasion"] or "").strip():
+                st.session_state.occ_overrides[_sku_k] = _new_occ
+                _info_changed = True
+            if _new_ch != str(_row_orig["Channel"] or "").strip():
+                st.session_state.channel_overrides[_sku_k] = _new_ch
+                _info_changed = True
+        if _info_changed:
+            st.rerun()
+
+        buf_info = io.BytesIO()
+        export_info_df = df_info_base[["sku", "marque", "segment", "occasion", "positionnement", "channel"]].rename(
+            columns={
+                "sku": "SKU",
+                "marque": "Marque",
+                "segment": "Segment",
+                "occasion": "Occasion",
+                "positionnement": "Positionnement",
+                "channel": "Channel",
+            }
+        )
+        with pd.ExcelWriter(buf_info, engine="openpyxl") as writer:
+            export_info_df.to_excel(writer, sheet_name="Feuil1", index=False)
+        st.download_button(
+            "📥 Exporter Infos SKU modifiées (Excel)",
+            data=buf_info.getvalue(),
+            file_name="Occasion_Channel_Mis_A_Jour.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="download_sku_info_xlsx",
+            width="stretch",
+        )
+
     n_prem = int((df_info_f["positionnement"].str.lower() == "premium").sum())
     n_main = int((df_info_f["positionnement"].str.lower() == "mainstream").sum())
     n_acc = int((df_info_f["positionnement"].str.lower() == "access").sum())
-    n_with_img = int(df_info_f["sku"].apply(lambda s: _load_sku_img_b64(s)[0] is not None).sum())
     st.markdown(
         f"""
-        <div class="kpi-band">
+        <div class="kpi-band" style="grid-template-columns: repeat(4, 1fr);">
             <div class="kpi-tile"><div class="lab">SKU affichés</div><div class="val">{len(df_info_f)}</div></div>
             <div class="kpi-tile"><div class="lab">Premium</div><div class="val" style="color:#FDE68A;">{n_prem}</div></div>
             <div class="kpi-tile"><div class="lab">Mainstream</div><div class="val" style="color:#99F6E4;">{n_main}</div></div>
             <div class="kpi-tile"><div class="lab">Access</div><div class="val" style="color:#BFDBFE;">{n_acc}</div></div>
-            <div class="kpi-tile"><div class="lab">Photos chargées</div><div class="val">{n_with_img}/{len(df_info_f)}</div></div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -2546,66 +2729,6 @@ with tab6:
             )
         info_html.append('</tbody></table></div>')
         st.markdown("".join(info_html), unsafe_allow_html=True)
-
-        with st.expander("✏️ Modifier les channels (séparés par des virgules)", expanded=False):
-            ch_edit_df = df_info_f[["marque", "sku", "segment", "occasion", "positionnement", "channel"]].rename(
-                columns={
-                    "marque": "Marque",
-                    "sku": "SKU",
-                    "segment": "Segment",
-                    "occasion": "Occasion",
-                    "positionnement": "Positionnement",
-                    "channel": "Channel",
-                }
-            ).reset_index(drop=True)
-            ch_edited = st.data_editor(
-                ch_edit_df,
-                column_config={
-                    "Marque": st.column_config.TextColumn("Marque", disabled=True, width=120),
-                    "SKU": st.column_config.TextColumn("SKU", disabled=True, width=230),
-                    "Segment": st.column_config.TextColumn("Segment", disabled=True, width=90),
-                    "Occasion": st.column_config.TextColumn("Occasion", disabled=True, width=200),
-                    "Positionnement": st.column_config.TextColumn("Positionnement", disabled=True, width=110),
-                    "Channel": st.column_config.TextColumn("Channel (séparés par ,)", width=360),
-                },
-                hide_index=True,
-                width="stretch",
-                num_rows="fixed",
-                height=min(480, 80 + 36 * len(ch_edit_df)),
-                key="channel_info_editor",
-            )
-            _ch_changed = False
-            for _, r_ce in ch_edited.iterrows():
-                _sku_k = str(r_ce["SKU"])
-                _new_ch = str(r_ce["Channel"] or "").strip()
-                _old_ch = str(ch_edit_df.loc[ch_edit_df["SKU"] == _sku_k, "Channel"].iloc[0] or "").strip()
-                if _new_ch != _old_ch:
-                    st.session_state.channel_overrides[_sku_k] = _new_ch
-                    _ch_changed = True
-            if _ch_changed:
-                st.rerun()
-
-            buf_info = io.BytesIO()
-            export_info_df = df_info_base[["sku", "marque", "segment", "occasion", "positionnement", "channel"]].rename(
-                columns={
-                    "sku": "SKU",
-                    "marque": "Marque",
-                    "segment": "Segment",
-                    "occasion": "Occasion",
-                    "positionnement": "Positionnement",
-                    "channel": "Channel",
-                }
-            )
-            with pd.ExcelWriter(buf_info, engine="openpyxl") as writer:
-                export_info_df.to_excel(writer, sheet_name="Feuil1", index=False)
-            st.download_button(
-                "📥 Exporter Infos SKU modifiées (Excel)",
-                data=buf_info.getvalue(),
-                file_name="Occasion_Channel_Mis_A_Jour.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                key="download_sku_info_xlsx",
-                width="stretch",
-            )
 
 
 # =============================================================================
