@@ -384,6 +384,66 @@ st.markdown(
             white-space: nowrap;
         }
 
+        .occ-badge {
+            display: inline-block;
+            border-radius: 4px;
+            padding: 2px 7px;
+            font-size: 0.71rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+        .occ-ss { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: #7DD3FC; }
+        .occ-cu { background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.38); color: #FDE68A; }
+        .occ-ic { background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.35); color: #6EE7B7; }
+        .occ-fc { background: rgba(192, 132, 252, 0.14); border: 1px solid rgba(192, 132, 252, 0.38); color: #E9D5FF; }
+
+        .ch-pill {
+            display: inline-block;
+            background: rgba(94, 234, 212, 0.08);
+            border: 1px solid rgba(94, 234, 212, 0.25);
+            color: #D7F5EF;
+            border-radius: 999px;
+            padding: 1px 8px;
+            margin: 2px 4px 2px 0;
+            font-size: 0.71rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .pos-badge {
+            display: inline-block;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 0.71rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+        .pos-premium { background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.48); color: #FDE68A; }
+        .pos-mainstream { background: rgba(94, 234, 212, 0.12); border: 1px solid rgba(94, 234, 212, 0.36); color: #99F6E4; }
+        .pos-access { background: rgba(96, 165, 250, 0.14); border: 1px solid rgba(96, 165, 250, 0.40); color: #BFDBFE; }
+
+        .sku-thumb {
+            display: inline-block;
+            height: 76px;
+            width: auto;
+            max-width: 58px;
+            object-fit: contain;
+            background: transparent;
+            border: none;
+            padding: 0;
+            vertical-align: middle;
+            filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
+            transition: transform 0.18s ease;
+        }
+
+        .sku-thumb:hover {
+            transform: scale(1.65);
+            z-index: 20;
+            position: relative;
+        }
+
         .obppc tfoot td {
             background-color: #132A29 !important;
             color: #FFFFFF !important;
@@ -479,6 +539,7 @@ BRAND_LOGOS = {
     'Monster': {'color': '#166534', 'init': 'M'}, 'FOSA': {'color': '#b91c1c', 'init': 'F'},
     'XXL': {'color': '#7c2d12', 'init': 'X'}, 'DYNAMIC': {'color': '#a21caf', 'init': 'D'},
     'BOOST VITALITY': {'color': '#ca8a04', 'init': 'B'},
+    'Racines': {'color': '#0f766e', 'init': 'R'},
 }
 
 DEFAULT_LOGO = {'color': '#64748b', 'init': '?'}
@@ -524,6 +585,106 @@ def brand_logo_html(marque):
         return f'<img class="brand-logo" src="data:image/png;base64,{b64}" alt="{marque}" />'
     info = BRAND_LOGOS.get(marque, DEFAULT_LOGO)
     return f'<span class="brand-logo-fallback" style="background:{info["color"]};">{info["init"]}</span>'
+
+
+SKU_IMAGE_FILES = {
+    'Beaufort 33 CL CAN': 'Beaufort 33 CL CAN.png',
+    'Beaufort 33CL VER': 'Beaufort 33CL VER.png',
+    'Booster Appel-Mix 50CL VER': 'Booster Appel-Mix 50CL VER.png',
+    'Booster Tornado 50CL VER VER': 'Booster Tornado 50CL VER VER.png',
+    'Caprice Ananas 100 cl VER': 'Caprice Ananas 100 cl VER.png',
+    'Caprice Ananas 150 cl PET': 'Caprice Ananas 150 cl PET.png',
+    'Caprice Ananas 30 cl VER': 'Caprice Ananas 30 cl VER.png',
+    'Caprice Bonbon Anglais 100 cl VER': 'Caprice Bonbon Anglais 100 cl VER.png',
+    'Caprice Bonbon Anglais 150 cl PET': 'Caprice Bonbon Anglais 150 cl PET.png',
+    'Caprice Bonbon Anglais 30 cl VER': 'Caprice Bonbon Anglais 30 cl VER.png',
+    'Caprice Bonbon Anglais 33 cl CAN': 'Caprice Bonbon Anglais 33 cl CAN.jpg',
+    'Caprice Bonbon Anglais 35 cl PET': 'Caprice Bonbon Anglais 35 cl PET.jpg',
+    'Caprice Bonbon Anglais 50 cl PET': 'Caprice Bonbon Anglais 50 cl PET.png',
+    'Caprice Citron 100 cl VER': 'Caprice Citron 100 cl VER.png',
+    'Caprice Citron 150 cl PET': 'Caprice Citron 150 cl PET.png',
+    'Caprice Citron 30 cl VER': 'Caprice Citron 30 cl VER.png',
+    'Caprice Citron 50 cl PET': 'Caprice Citron 50 cl PET.png',
+    'Caprice Grenadine 100 cl VER': 'Caprice Grenadine 100 cl VER.png',
+    'Caprice Grenadine 150 cl PET': 'Caprice Grenadine 150 cl PET.png',
+    'Caprice Grenadine 30 cl VER': 'Caprice Grenadine 30 cl VER.png',
+    'Caprice Grenadine 33 cl CAN': 'Caprice Grenadine 33 cl CAN.jpg',
+    'Caprice Grenadine 35 cl PET': 'Caprice Grenadine 35 cl PET.jpg',
+    'Caprice Grenadine 50 cl PET': 'Caprice Grenadine 50 cl PET.png',
+    'Caprice Orange 100 cl VER': 'Caprice Orange 100 cl VER.png',
+    'Caprice Orange 150 cl PET': 'Caprice Orange 150 cl PET.png',
+    'Caprice Orange 30 cl VER': 'Caprice Orange 30 cl VER.png',
+    'Caprice Orange 33 cl CAN': 'Caprice Orange 33 cl CAN.jpg',
+    'Caprice Orange 35 cl PET': 'Caprice Orange 35 cl PET.jpg',
+    'Caprice Orange 50 cl PET': 'Caprice Orange 50 cl PET.png',
+    'Cristal 100 cl VER': 'Cristal 100 cl VER.jpg',
+    'Cristal 150 cl PET': 'Cristal 150 cl PET.jpg',
+    'Cristal 30 cl VER': 'Cristal 30 cl VER.jpg',
+    'Cristal 50 cl VER': 'Cristal 50 cl VER.jpg',
+    'Cristalline 100 cl PET': 'Cristalline 100 cl PET.jpg',
+    'Cristalline 200 cl PET': 'Cristalline 200 cl PET.jpg',
+    'Eau vive 150 cl PET': 'Eau vive 150 cl PET.jpg',
+    'Eau vive 50 cl PET': 'Eau vive 50 cl PET.jpg',
+    'Eau vive 50 cl VER': 'Eau vive 50 cl VER.png',
+    'FOSA 50 cl CAN': 'FOSA 50 cl CAN.png',
+    'FRESH 33 cl CAN': 'FRESH 33 cl CAN.png',
+    'Gold 8 50 cl CAN': 'Gold 8 50 cl CAN.png',
+    'Gold 8 50 cl VER': 'Gold 8 50 cl VER.png',
+    'Gold Blanche 33cl VER': 'Gold Blanche 33cl VER.png',
+    'Gold Blanche 50 cl CAN': 'Gold Blanche 50 cl CAN.png',
+    'Gold Blanche 50 cl VER': 'Gold Blanche 50 cl VER.png',
+    'Gold Blonde 50 cl CAN': 'Gold Blonde 50 cl CAN.png',
+    'Gold Blonde 50 cl VER': 'Gold Blonde 50 cl VER.png',
+    'Gold Blonde 65 cl VER': 'Gold Blonde 65 cl VER.png',
+    'Queen s 65 cl VER': 'Queen s 65 cl VER.png',
+    'THB Fresh 33 cl VER': 'THB Fresh 33 cl VER.png',
+    'THB Fresh 65 cl VER': 'THB Fresh 65 cl VER.png',
+    'THB Pilsener 33 cl VER': 'THB Pilsener 33 cl VER.png',
+    'THB Pilsener 50 cl CAN': 'THB Pilsener 50 cl CAN.png',
+    'THB Pilsener 65 cl VER': 'THB Pilsener 65 cl VER.png',
+    'Tonic 100 cl VER': 'Tonic 100 cl VER.png',
+    'Tonic 30 cl VER': 'Tonic 30 cl VER.png',
+    'World Cola 100cl VER': 'World Cola 100cl VER.png',
+    'World Cola 150cl PET': 'World Cola 150cl PET.png',
+    'World Cola 30cl VER': 'World Cola 30cl VER.png',
+    'World Cola 33 cl CAN': 'World Cola 33 cl CAN.png',
+    'World Cola 35cl PET': 'World Cola 35cl PET.jpg',
+    'World Cola 50cl PET': 'World Cola 50cl PET.png',
+    'XXL 30cl VER': 'XXL 30cl VER.png',
+    'XXL 33 cl CAN': 'XXL 33 cl CAN.png',
+    'XXL 35cl PET': 'XXL 35cl PET.png',
+}
+
+
+@st.cache_data(show_spinner=False)
+def _load_sku_img_b64(sku_name: str):
+    base = Path(__file__).resolve().parent
+    search_dirs = (base, base / "skus", base / "images", base / "logos")
+    mapped = SKU_IMAGE_FILES.get(sku_name)
+    candidates = [mapped] if mapped else [f"{sku_name}.png", f"{sku_name}.jpg", f"{sku_name}.jpeg", f"{sku_name}.webp"]
+    for d in search_dirs:
+        if not d.exists():
+            continue
+        for fname in candidates:
+            if not fname:
+                continue
+            p = d / fname
+            if p.exists():
+                try:
+                    ext = p.suffix.lower().lstrip(".")
+                    mime = "jpeg" if ext in ("jpg", "jpeg") else ("webp" if ext == "webp" else "png")
+                    b64 = base64.b64encode(p.read_bytes()).decode()
+                    return b64, mime
+                except Exception:
+                    return None, None
+    return None, None
+
+
+def sku_img_html(sku_name: str, marque: str = ""):
+    b64, mime = _load_sku_img_b64(sku_name)
+    if b64:
+        return f'<img class="sku-thumb" src="data:image/{mime};base64,{b64}" alt="{html_escape(sku_name)}" title="{html_escape(sku_name)}" />'
+    return '<span class="muted" style="font-size:0.75rem;" title="Image article absente">—</span>'
 
 
 # =============================================================================
@@ -605,6 +766,80 @@ DATA_ENERGY = [
     {'marque': 'XXL', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4000, 'pva': 3000, 'pv_ds': 3600, 'pvc': 4000, 'commentaire': 'OLD 4000 → NEW 4000'},
     {'marque': 'DYNAMIC', 'role': 'Upscale (Premium)', 'format': 'CAN 25', 'vol': 0.25, 'pvf': 3500, 'prop_pvf': 3500, 'pva': 3000, 'pv_ds': 3000, 'pvc': 3500, 'commentaire': ''},
     {'marque': 'BOOST VITALITY', 'role': 'Upscale (Premium)', 'format': 'CAN 33', 'vol': 0.33, 'pvf': 4000, 'prop_pvf': 4000, 'pva': 3335, 'pv_ds': 3335, 'pvc': 4000, 'commentaire': ''},
+]
+
+DATA_SKU_INFO = [
+    {'sku': 'Beaufort 33CL VER', 'marque': 'Beaufort', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, GMS'},
+    {'sku': 'Beaufort 33 CL CAN', 'marque': 'Beaufort', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, GMS, Station service'},
+    {'sku': 'Booster Appel-Mix 50CL VER', 'marque': 'BOOST VITALITY', 'segment': 'ENERGY', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'Booster Tornado 50CL VER VER', 'marque': 'BOOST VITALITY', 'segment': 'ENERGY', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'Caprice Ananas 100 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS'},
+    {'sku': 'Caprice Ananas 150 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Station service'},
+    {'sku': 'Caprice Ananas 30 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'Caprice Bonbon Anglais 100 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS'},
+    {'sku': 'Caprice Bonbon Anglais 150 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Station service'},
+    {'sku': 'Caprice Bonbon Anglais 30 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'Caprice Bonbon Anglais 35 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'Caprice Bonbon Anglais 50 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'Caprice Grenadine 100 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS'},
+    {'sku': 'Caprice Grenadine 150 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Station service'},
+    {'sku': 'Caprice Grenadine 30 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'Caprice Grenadine 33 cl CAN', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
+    {'sku': 'Caprice Grenadine 35 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'Caprice Grenadine 50 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'Caprice Orange 100 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS'},
+    {'sku': 'Caprice Orange 150 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Station service'},
+    {'sku': 'Caprice Orange 30 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'Caprice Orange 33 cl CAN', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
+    {'sku': 'Caprice Orange 35 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'Caprice Orange 50 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'Cristal 100 cl VER', 'marque': 'Cristal', 'segment': 'EAUX', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Gargotte, GMS'},
+    {'sku': 'Cristal 150 cl PET', 'marque': 'Cristal', 'segment': 'EAUX', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epicerie, GMS, Station service'},
+    {'sku': 'Cristal 30 cl VER', 'marque': 'Cristal', 'segment': 'EAUX', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Gargotte, GMS'},
+    {'sku': 'Cristal 50 cl VER', 'marque': 'Cristal', 'segment': 'EAUX', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Gargotte, GMS'},
+    {'sku': 'Cristalline 100 cl PET', 'marque': 'Cristalline', 'segment': 'EAUX', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'Cristalline 200 cl PET', 'marque': 'Cristalline', 'segment': 'EAUX', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Station service'},
+    {'sku': 'Eau vive 150 cl PET', 'marque': 'Eau vive', 'segment': 'EAUX', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Premium', 'channel': 'Epicerie, GMS, Station service'},
+    {'sku': 'Eau vive 50 cl PET', 'marque': 'Eau vive', 'segment': 'EAUX', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'Eau vive 50 cl VER', 'marque': 'Eau vive', 'segment': 'EAUX', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epicerie, Gargotte, GMS'},
+    {'sku': 'FOSA 50 cl CAN', 'marque': 'FOSA', 'segment': 'ENERGY', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, GMS, Kiosque, Station service'},
+    {'sku': 'FRESH 33 cl CAN', 'marque': 'Fresh', 'segment': 'BI', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Access', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
+    {'sku': 'Gold 8 50 cl CAN', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, GMS, Station service'},
+    {'sku': 'Gold 8 50 cl VER', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'Gold Blanche 33cl VER', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'Gold Blanche 50 cl CAN', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, GMS, Station service'},
+    {'sku': 'Gold Blanche 50 cl VER', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'Gold Blonde 33 cl VER', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'Gold Blonde 50 cl CAN', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, GMS, Station service'},
+    {'sku': 'Gold Blonde 50 cl VER', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'Gold Blonde 65 cl VER', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte, GMS'},
+    {'sku': 'Queen s 65 cl VER', 'marque': 'Queen', 'segment': 'BI', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Access', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'THB Fresh 33 cl VER', 'marque': 'Fresh', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Access', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'THB Fresh 65 cl VER', 'marque': 'Fresh', 'segment': 'BI', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Access', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'THB Pilsener 33 cl VER', 'marque': 'THB', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'THB Pilsener 50 cl CAN', 'marque': 'THB', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
+    {'sku': 'THB Pilsener 65 cl VER', 'marque': 'THB', 'segment': 'BI', 'occasion': 'CU (Convivial Units)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, GMS'},
+    {'sku': 'Tonic 100 cl VER', 'marque': 'TONIC', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS'},
+    {'sku': 'Tonic 30 cl VER', 'marque': 'TONIC', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'World Cola 100cl VER', 'marque': 'WOCO', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS'},
+    {'sku': 'World Cola 100cl WOCO VER', 'marque': 'WOCO', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS'},
+    {'sku': 'World Cola 30cl VER', 'marque': 'WOCO', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'World Cola 30cl WOCO VER', 'marque': 'WOCO', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'World Cola 33 cl CAN', 'marque': 'WOCO', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
+    {'sku': 'World Cola 35cl PET', 'marque': 'WOCO', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'World Cola 50cl PET', 'marque': 'WOCO', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'XXL 30cl BOB VER', 'marque': 'XXL', 'segment': 'ENERGY', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'XXL 30cl VER', 'marque': 'XXL', 'segment': 'ENERGY', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'XXL 33 cl CAN', 'marque': 'XXL', 'segment': 'ENERGY', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epi-bar, Epicerie, GMS, Kiosque, Station service'},
+    {'sku': 'XXL 35cl PET', 'marque': 'XXL', 'segment': 'ENERGY', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Premium', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
+    {'sku': 'World Cola 150cl PET', 'marque': 'WOCO', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Station service'},
+    {'sku': 'Caprice Citron 100 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS'},
+    {'sku': 'Caprice Citron 150 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'FC (Family/Future Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Station service'},
+    {'sku': 'Caprice Citron 30 cl VER', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte, Kiosque'},
+    {'sku': 'Caprice Citron 50 cl PET', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, Gargotte, GMS, Kiosque, Station service'},
+    {'sku': 'Caprice Bonbon Anglais 33 cl CAN', 'marque': 'CAPRICE', 'segment': 'BG', 'occasion': 'IC (Individual/Immediat Consumption)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
+    {'sku': 'Gold Amigo 33cl VER', 'marque': 'Gold', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Mainstream', 'channel': 'Epi-bar, Epicerie, Gargotte'},
+    {'sku': 'THB Pilsener 33 cl CAN', 'marque': 'THB', 'segment': 'BI', 'occasion': 'SS (Single serve)', 'positionnement': 'Mainstream', 'channel': 'Epicerie, GMS, Kiosque, Station service'},
 ]
 
 CATEGORIES = {
@@ -1428,8 +1663,8 @@ st.markdown(''.join(html), unsafe_allow_html=True)
 # DÉTAILS EN ONGLETS
 # =============================================================================
 st.markdown("### Détails par SKU")
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "Prix & Index", "Marges OLD PVC", "Marges NEW PVC", "📊 Tarifs OLD / NEW PVC", "📈 Graphe Volume / Prix",
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    "Prix & Index", "Marges OLD PVC", "Marges NEW PVC", "📊 Tarifs OLD / NEW PVC", "📈 Graphe Volume / Prix", "📋 Infos SKU",
 ])
 
 with tab1:
@@ -2106,6 +2341,207 @@ with tab5:
                     width="stretch",
                     hide_index=True,
                 )
+
+with tab6:
+    st.markdown("##### 📋 Informations SKU — Occasion, Positionnement & Channel")
+    st.caption(
+        "Données issues du fichier **Occasion & Channel (1).xlsx** (71 SKU STAR). "
+        "Les photos bouteilles/canettes de chaque article sont chargées directement depuis la racine de votre dépôt GitHub (zoom au survol)."
+    )
+
+    sku_info_upload = st.file_uploader(
+        "Mettre à jour depuis un fichier Occasion & Channel (.xlsx)",
+        type=["xlsx", "xls"],
+        key="sku_info_uploader",
+    )
+
+    def _infer_brand_info(sku_txt):
+        su = str(sku_txt).upper()
+        if "BEAUFORT" in su: return "Beaufort"
+        if "GOLD" in su: return "Gold"
+        if "THB FRESH" in su or "FRESH 33 CL CAN" in su or "BOTA FRESH" in su: return "Fresh"
+        if "THB" in su: return "THB"
+        if "QUEEN" in su: return "Queen"
+        if "BOOSTER" in su: return "BOOST VITALITY"
+        if "RACINES" in su: return "Racines"
+        if "CAPRICE" in su: return "CAPRICE"
+        if "WORLD COLA" in su or "WOCO" in su: return "WOCO"
+        if "TONIC" in su: return "TONIC"
+        if "CRISTALLINE" in su: return "Cristalline"
+        if "CRISTAL" in su: return "Cristal"
+        if "EAU VIVE" in su: return "Eau vive"
+        if "FOSA" in su: return "FOSA"
+        if "XXL" in su: return "XXL"
+        return "Autre"
+
+    def _infer_seg_info(marque_txt, sku_txt):
+        su = str(sku_txt).upper()
+        if marque_txt in ("Beaufort", "Gold", "THB", "Queen", "Fresh", "Racines"): return "BI"
+        if marque_txt in ("CAPRICE", "WOCO", "TONIC"): return "BG"
+        if marque_txt in ("Cristal", "Cristalline", "Eau vive"): return "EAUX"
+        if marque_txt in ("XXL", "FOSA") or "BOOSTER" in su: return "ENERGY"
+        return "BI"
+
+    if sku_info_upload is not None:
+        try:
+            df_up_info = pd.read_excel(sku_info_upload)
+            req_info = ["SKU", "Occasion", "Channel"]
+            if all(c in df_up_info.columns for c in req_info):
+                cols_take = ["SKU", "Occasion", "Channel"] + (["Positionnement"] if "Positionnement" in df_up_info.columns else [])
+                df_info_base = df_up_info[cols_take].dropna(subset=["SKU"]).copy()
+                df_info_base["sku"] = df_info_base["SKU"].astype(str).str.strip()
+                df_info_base["occasion"] = df_info_base["Occasion"].fillna("").astype(str).str.strip()
+                df_info_base["positionnement"] = (
+                    df_info_base["Positionnement"].fillna("—").astype(str).str.strip()
+                    if "Positionnement" in df_info_base.columns
+                    else "—"
+                )
+                df_info_base["channel"] = df_info_base["Channel"].fillna("").astype(str).str.strip()
+                df_info_base["marque"] = df_info_base["sku"].apply(_infer_brand_info)
+                df_info_base["segment"] = df_info_base.apply(lambda r: _infer_seg_info(r["marque"], r["sku"]), axis=1)
+                df_info_base = df_info_base[~df_info_base["sku"].str.lower().str.startswith("note :")].reset_index(drop=True)
+            else:
+                st.warning("Colonnes attendues : SKU, Occasion, Positionnement, Channel. Données intégrées conservées.")
+                df_info_base = pd.DataFrame(DATA_SKU_INFO)
+        except Exception as e_info:
+            st.error(f"Erreur de lecture : {e_info}")
+            df_info_base = pd.DataFrame(DATA_SKU_INFO)
+    else:
+        df_info_base = pd.DataFrame(DATA_SKU_INFO)
+
+    df_info_base["emballage"] = df_info_base["sku"].apply(lambda s: _detect_emballage(s) or "—")
+    all_channels = sorted({
+        c.strip()
+        for ch_str in df_info_base["channel"].dropna()
+        for c in str(ch_str).split(",")
+        if c.strip()
+    })
+
+    fi1, fi2, fi3, fi4, fi5 = st.columns([0.9, 1.1, 1.3, 1.3, 1.3])
+    sel_seg_info = fi1.multiselect(
+        "Segment",
+        options=sorted(df_info_base["segment"].unique()),
+        default=sorted(df_info_base["segment"].unique()),
+        key="info_filter_seg",
+    )
+    sel_pos_info = fi2.multiselect(
+        "Positionnement",
+        options=sorted(df_info_base["positionnement"].unique()),
+        default=sorted(df_info_base["positionnement"].unique()),
+        key="info_filter_pos",
+    )
+    sel_occ_info = fi3.multiselect(
+        "Occasion",
+        options=sorted(df_info_base["occasion"].unique()),
+        default=sorted(df_info_base["occasion"].unique()),
+        key="info_filter_occ",
+    )
+    sel_ch_info = fi4.multiselect(
+        "Channel",
+        options=all_channels,
+        default=[],
+        placeholder="Tous les channels",
+        key="info_filter_ch",
+    )
+    info_search = fi5.text_input(
+        "Rechercher un SKU",
+        placeholder="Ex. THB, Caprice, PET...",
+        key="info_search_sku",
+    ).strip().lower()
+
+    df_info_f = df_info_base[
+        df_info_base["segment"].isin(sel_seg_info)
+        & df_info_base["positionnement"].isin(sel_pos_info)
+        & df_info_base["occasion"].isin(sel_occ_info)
+    ].copy()
+    if sel_ch_info:
+        df_info_f = df_info_f[
+            df_info_f["channel"].apply(
+                lambda s: any(ch in [x.strip() for x in str(s).split(",")] for ch in sel_ch_info)
+            )
+        ]
+    if info_search:
+        df_info_f = df_info_f[
+            df_info_f["sku"].str.lower().str.contains(info_search, na=False)
+            | df_info_f["marque"].str.lower().str.contains(info_search, na=False)
+            | df_info_f["positionnement"].str.lower().str.contains(info_search, na=False)
+            | df_info_f["channel"].str.lower().str.contains(info_search, na=False)
+        ]
+
+    n_prem = int((df_info_f["positionnement"].str.lower() == "premium").sum())
+    n_main = int((df_info_f["positionnement"].str.lower() == "mainstream").sum())
+    n_acc = int((df_info_f["positionnement"].str.lower() == "access").sum())
+    n_with_img = int(df_info_f["sku"].apply(lambda s: _load_sku_img_b64(s)[0] is not None).sum())
+    st.markdown(
+        f"""
+        <div class="kpi-band">
+            <div class="kpi-tile"><div class="lab">SKU affichés</div><div class="val">{len(df_info_f)}</div></div>
+            <div class="kpi-tile"><div class="lab">Premium</div><div class="val" style="color:#FDE68A;">{n_prem}</div></div>
+            <div class="kpi-tile"><div class="lab">Mainstream</div><div class="val" style="color:#99F6E4;">{n_main}</div></div>
+            <div class="kpi-tile"><div class="lab">Access</div><div class="val" style="color:#BFDBFE;">{n_acc}</div></div>
+            <div class="kpi-tile"><div class="lab">Photos chargées</div><div class="val">{n_with_img}/{len(df_info_f)}</div></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if df_info_f.empty:
+        st.info("Aucun SKU ne correspond à ces filtres.")
+    else:
+        info_html = [
+            '<div class="obppc-wrap"><table class="obppc"><thead><tr>',
+            '<th>Photo</th>',
+            '<th class="left">Marque</th>',
+            '<th class="left">SKU</th>',
+            '<th>Segment</th>',
+            '<th>Emballage</th>',
+            '<th>Positionnement</th>',
+            '<th class="left">Occasion</th>',
+            '<th class="left">Channel</th>',
+            '</tr></thead><tbody>',
+        ]
+        for _, r_i in df_info_f.iterrows():
+            occ_val = str(r_i["occasion"])
+            if occ_val.startswith("SS"):
+                occ_cls = "occ-ss"
+            elif occ_val.startswith("CU"):
+                occ_cls = "occ-cu"
+            elif occ_val.startswith("IC"):
+                occ_cls = "occ-ic"
+            elif occ_val.startswith("FC"):
+                occ_cls = "occ-fc"
+            else:
+                occ_cls = "occ-ss"
+
+            pos_val = str(r_i["positionnement"])
+            pos_l = pos_val.lower()
+            if pos_l == "premium":
+                pos_cls = "pos-premium"
+            elif pos_l == "mainstream":
+                pos_cls = "pos-mainstream"
+            elif pos_l == "access":
+                pos_cls = "pos-access"
+            else:
+                pos_cls = "pos-mainstream"
+
+            ch_list = [x.strip() for x in str(r_i["channel"]).split(",") if x.strip()]
+            ch_pills = "".join(f'<span class="ch-pill">{html_escape(ch)}</span>' for ch in ch_list) if ch_list else '<span class="muted">—</span>'
+
+            info_html.append(
+                '<tr>'
+                f'<td class="center nowrap">{sku_img_html(r_i["sku"], r_i["marque"])}</td>'
+                f'<td class="left bold nowrap">{brand_logo_html(r_i["marque"])}<span class="brand-star">{html_escape(r_i["marque"])}</span></td>'
+                f'<td class="left nowrap">{html_escape(r_i["sku"])}</td>'
+                f'<td class="center nowrap muted">{html_escape(r_i["segment"])}</td>'
+                f'<td class="center nowrap muted">{html_escape(r_i["emballage"])}</td>'
+                f'<td class="center nowrap"><span class="pos-badge {pos_cls}">{html_escape(pos_val)}</span></td>'
+                f'<td class="left nowrap"><span class="occ-badge {occ_cls}">{html_escape(occ_val)}</span></td>'
+                f'<td class="left" style="white-space:normal;min-width:260px;">{ch_pills}</td>'
+                '</tr>'
+            )
+        info_html.append('</tbody></table></div>')
+        st.markdown("".join(info_html), unsafe_allow_html=True)
+
 
 # =============================================================================
 # EXPORT
